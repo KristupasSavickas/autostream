@@ -542,6 +542,7 @@ class AudioMonitor:
             self._ti_next_attempt = 0.0
             self._ti_next_attempt_reason = ""
             self._ti_last_identified_at = 0.0
+            self._forget_scrobble_play()
             if runtime._track_id_service is not None:
                 svc = runtime._track_id_service
                 delay = svc.analysis_lead_in_seconds + svc.snapshot_seconds
@@ -661,6 +662,7 @@ class AudioMonitor:
             self._ti_next_attempt = 0.0
             self._ti_next_attempt_reason = ""
         self._ti_last_identified_at = 0.0
+        self._forget_scrobble_play()
         if runtime._track_id_service is not None:
             svc = runtime._track_id_service
             delay = svc.analysis_lead_in_seconds + svc.snapshot_seconds
@@ -776,6 +778,20 @@ class AudioMonitor:
             else:
                 from track_id.models import disabled_snapshot
                 self._set_ti_snapshot(disabled_snapshot())
+
+    def _forget_scrobble_play(self) -> None:
+        if runtime._scrobbler is not None:
+            runtime._scrobbler.reset(self.input_index)
+
+    def _scrobble_match(self, svc, result, sample_start: float, now: float) -> Optional[float]:
+        """Report a match to the scrobbler. Returns the seconds until it wants
+        the next one, or None."""
+        if runtime._scrobbler is None:
+            return None
+        return runtime._scrobbler.on_match(
+            self.input_index, result, sample_start=sample_start, now=now,
+            audible_from=sample_start - svc.analysis_lead_in_seconds,
+        )
 
     def _teardown_identification_after_replay(self) -> None:
         """Drop this monitor's identification state once its replay has ended.
@@ -1090,6 +1106,7 @@ class AudioMonitor:
             TRACK_ID_UPSTREAM_REJECTION_BACKOFF_SECONDS,
         )
         my_gen = dispatch_gen
+        sample_start = time.time() - len(pcm16_mono) / (sample_rate * 2)
         try:
             svc = runtime._track_id_service
             if svc is None:
@@ -1108,6 +1125,9 @@ class AudioMonitor:
             if result.matched:
                 jitter = random.uniform(-TRACK_ID_REFRESH_JITTER_SECONDS, TRACK_ID_REFRESH_JITTER_SECONDS)
                 delay = max(1.0, svc.refresh_seconds + jitter)
+                wanted = self._scrobble_match(svc, result, sample_start, now)
+                if wanted is not None:
+                    delay = min(delay, max(1.0, wanted))
                 self._schedule_track_id_after(now, delay, "match")
                 logging.debug(
                     "track_id[%d]: identified; refresh scheduled in %.0fs (base=%.0fs jitter=%+.0fs).",

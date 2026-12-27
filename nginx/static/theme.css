@@ -1152,6 +1152,16 @@ body {
 .setup-list-card:active {
   background: var(--color-surface-pressed);
 }
+.setup-list-card[inert] {
+  background: transparent;
+}
+.setup-list-card[inert] .setup-list-card-title,
+.setup-list-card[inert] .setup-list-chevron {
+  opacity: 0.4;
+}
+#lastfm-error:empty {
+  display: none;
+}
 .setup-list-card-body {
   display: flex;
   flex-direction: column;

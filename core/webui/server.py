@@ -31,6 +31,7 @@ from autostream_state import store
 
 import webui.browser.about
 import webui.browser.align
+import webui.browser.api_lastfm
 import webui.browser.api_owntone
 import webui.browser.api_service
 import webui.browser.api_settings
@@ -66,6 +67,7 @@ from webui.system import updates
 _ROUTE_MODULES = (
     webui.browser.about,
     webui.browser.align,
+    webui.browser.api_lastfm,
     webui.browser.api_owntone,
     webui.browser.api_service,
     webui.browser.api_settings,

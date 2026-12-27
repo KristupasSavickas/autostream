@@ -64,6 +64,11 @@ class TrackIdentificationResult:
     external_ids: dict = field(default_factory=dict)
     source_detail: str = ""
     is_configuration_error: bool = False
+    # Where in the track the submitted sample starts, how much faster than
+    # recorded it plays (0.008: 0.8% fast) and how long the track is.
+    offset_seconds: Optional[float] = None
+    time_skew: float = 0.0
+    length_seconds: Optional[float] = None
 
     def to_public_dict(self) -> dict:
         return {

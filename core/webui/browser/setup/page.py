@@ -31,6 +31,7 @@ from webui.browser.setup import (
     cards_dials,
     cards_factory_reset,
     cards_inputs,
+    cards_lastfm,
     cards_playback,
     cards_system,
     cards_track_id,
@@ -127,6 +128,10 @@ context.register_card(
     "track-id", "Track Identification", cards_track_id.summary_track_id, cards_track_id.detail_track_id,
     detail_header="Track Identification",
 )
+context.register_card(
+    "lastfm", "Last.fm", cards_lastfm.summary_lastfm, cards_lastfm.detail_lastfm,
+    detail_header="Last.fm", usable=cards_lastfm.tracks_are_identified,
+)
 context.register_card("dials", "Dials", cards_dials.summary_dials, cards_dials.detail_dials, detail_header="Dials")
 context.register_card(
     "customise", "Personalisation", cards_customise.summary_customise, cards_customise.detail_customise,
@@ -191,7 +196,7 @@ def send_setup_page(
     # the browser's lazy `GET /api/setup/card/<key>` fetch on first open.
     cards = context.present_cards(ctx)
     list_rows_html = "".join(
-        context._setup_list_row_html(card, card.render_summary(ctx)) for card in cards
+        context._setup_list_row_html(card, card.render_summary(ctx), card.is_usable(ctx)) for card in cards
     )
     panel_shells_html = "".join(context._setup_panel_shell_html(card) for card in cards)
 
@@ -451,7 +456,7 @@ def send_setup_page(
     _script_files = [
         "a2hs.js", "autosave.js", "info_modal.js",
         "setup_controls.js", "setup_panels.js", "setup_dials.js", "setup_network.js",
-        "setup_factory_reset.js",
+        "setup_factory_reset.js", "setup_lastfm.js",
     ]
     if bt_enabled:
         _script_files.append("setup_bt_pairing.js")

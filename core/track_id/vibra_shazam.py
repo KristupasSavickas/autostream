@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
+from track_id.apple_music import song_length
 from track_id.models import (
     TrackArtwork,
     TrackIDProviderUnreachableError,
@@ -144,6 +145,10 @@ class VibraShazamProvider:
             matched=True,
             title=resp.get("title", ""),
             artist=resp.get("artist", ""),
+            album=resp.get("album", ""),
             artwork=artwork,
+            offset_seconds=resp.get("offset_seconds"),
+            time_skew=resp.get("time_skew", 0.0),
+            length_seconds=song_length(resp.get("apple_id", "")),
             provider=PROVIDER_ID,
         )

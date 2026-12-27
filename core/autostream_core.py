@@ -34,6 +34,7 @@ import autostream_session_flag as session_flag
 import autostream_audio_monitor as audio_monitor
 import autostream_identification as identification
 import autostream_input_status as input_status
+import autostream_lastfm as lastfm
 import autostream_logging as log_setup
 import autostream_monitor_client as monitor_client
 import autostream_playback_tracking as playback_tracking
@@ -53,6 +54,7 @@ from autostream_state.outputs import WRITE_TIMEOUT_S, PlayerServiceBackend, get_
 from autostream_config import STATE_PATH
 from autostream_playback_stats import DEFAULT_FLUSH_INTERVAL_SECONDS
 from autostream_settings import as_view
+from autostream_scrobble import Scrobbler
 from autostream_sysutils import (
     audit_static_system_facts,
     get_install_state,
@@ -351,6 +353,7 @@ def _bootstrap(config_path: str, start_webui, settings) -> _BootstrapResult:
         logging.warning("apply_startup_log_level: import or apply failed; continuing")
     audit_static_system_facts()
     playback_tracking.ensure_playback_tracker(cfg)
+    runtime._scrobbler = Scrobbler(lastfm.client(), runtime._task_pool.submit)
     _install_state = get_install_state(Path("/var/lib/autostream/install-state.env"))
     version = _install_state.get("AUTOSTREAM_RELEASE_TAG", "")
     # Always logged, whatever the level (see log_lifecycle()): a log bundle

@@ -46,6 +46,11 @@ Environment=PYTHONUNBUFFERED=1
 # logs that it cannot open it.
 Environment=AUTOSTREAM_ENABLE_PIPE_METADATA=1
 
+# The Last.fm application's key, in a file only root can read:
+# AUTOSTREAM_LASTFM_API_KEY=... and AUTOSTREAM_LASTFM_SHARED_SECRET=...
+# Without it the Last.fm card asks the user for a key.
+EnvironmentFile=-/etc/autostream/lastfm.env
+
 # Threaded CPython on a small-memory (415 MB) system: caps glibc malloc
 # arenas to curb fragmentation-driven RSS growth.
 Environment=MALLOC_ARENA_MAX=2

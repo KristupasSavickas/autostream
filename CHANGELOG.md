@@ -9,6 +9,9 @@ Not part of an official release.
   the navigation is a sidebar below it.
 - fixed: an output gain beyond 10 dB either way, which the Equaliser page allows, no longer stops all
   playback after a restart.
+- added: Last.fm scrobbling of identified tracks, with a sign-in card in Setup.
+- changed: an identified track also carries its album, its length and the position it was heard at.
+  This needs the fork's vibra-mini; with the official one, plays are timed without them.
 
 ## Version 0.8.0 - 2026-12-13
 

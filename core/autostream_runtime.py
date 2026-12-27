@@ -218,6 +218,9 @@ _playback_tracker: Optional["PlaybackTracker"] = None
 # Written only from the coordinator thread; read from worker threads under GIL.
 _track_id_service = None  # Optional[TrackIdentificationService]
 
+# Turns matches into Last.fm plays; set once at start-up.
+_scrobbler = None  # Optional[autostream_scrobble.Scrobbler]
+
 # Process-wide identification admission gate.  A non-blocking acquire is attempted
 # before every worker dispatch; at most one identification request runs globally.
 # Semaphore-shaped, not a plain data lock -- do not merge with anything else.
@@ -234,12 +237,13 @@ def reset_for_tests() -> None:
     """Return the process-wide state to its start-up values: no monitors, no
     playback tracker, no identification service, a free admission gate, no
     republish request and both events clear.  Called by an autouse fixture after every test."""
-    global _playback_tracker, _track_id_service, _track_id_request_gate, _republish_pending
+    global _playback_tracker, _track_id_service, _track_id_request_gate, _republish_pending, _scrobbler
     _republish_pending = False
     with _monitors_lock:
         all_monitors.clear()
     _playback_tracker = None
     _track_id_service = None
+    _scrobbler = None
     if _track_id_request_gate.locked():
         _track_id_request_gate = threading.Lock()
     stop_flag.clear()

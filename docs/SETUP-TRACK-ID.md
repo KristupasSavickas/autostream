@@ -24,6 +24,8 @@ This means:
 - Track identification requires the appliance to have internet access. If it can't reach
   Shazam, identification will fail or be unavailable.
 - Using it is subject to Shazam's own third-party terms of service.
+- The Apple Music number of an identified track is sent to Apple's public catalogue to look up the
+  track's length.
 
 When identification is off, the three sliders below are shown greyed out and disabled: nothing
 is analysed or sent anywhere.
