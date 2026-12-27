@@ -51,7 +51,7 @@ def test_a_play_counts_at_half_length_and_only_once(match, lastfm):
     assert match(START + 25) == pytest.approx(75)
     assert lastfm.now_playing == ["Song"] and lastfm.plays == []
 
-    assert match(START + 100) == pytest.approx(100 + WINDOW)
+    assert match(START + 100) is None
     match(START + 150)
 
     assert lastfm.plays == [("Song", START)]
@@ -99,11 +99,17 @@ def test_a_needle_dropped_late_counts_from_there(match, lastfm):
 
 
 def test_too_little_left_or_too_short_never_counts(match, lastfm):
-    assert match(START + 175) == pytest.approx(25 + WINDOW)
+    assert match(START + 175) is None
     match(START + 195)
     match(START + 26, title="Short", length=30.0)
     match(START + 29, title="Short", length=30.0)
     assert lastfm.plays == []
+
+
+def test_a_play_already_due_waits_for_a_fresh_sample(match, lastfm):
+    assert match(START + 25, length=45.0) == pytest.approx(WINDOW)
+    match(START + 25 + WINDOW, length=45.0)
+    assert lastfm.plays == [("Song", START)]
 
 
 def test_turntable_speed_error_does_not_split_a_play(match, lastfm):

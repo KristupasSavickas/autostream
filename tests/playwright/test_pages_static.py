@@ -916,10 +916,11 @@ CEILINGS = {
     # wording, and the speaker chips
     "shared/texts.js": 70,
     "shared/pending.js": 35,
-    "page/home/home_main.js": 54,
+    "page/home/home_main.js": 56,
     "page/home/home_intents.js": 30,
     "page/home/home_speakers.js": 376,
     "page/home/home_now_playing.js": 170,
+    "page/home/home_progress.js": 40,
     "page/home/home_repeat.js": 110,
     "page/home/home_warnings.js": 85,
     "page/home/home_autostart.js": 45,

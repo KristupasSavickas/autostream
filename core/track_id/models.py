@@ -108,6 +108,9 @@ class TrackIdentificationSnapshot:
     # currently scheduled (service disabled, or an attempt is in flight).
     next_attempt_at: Optional[float] = None
     next_attempt_reason: str = ""
+    # Known only for a match that carries its position and length.
+    began_at: Optional[float] = None
+    length_seconds: Optional[float] = None
 
     def to_public_dict(self) -> dict:
         return {
@@ -126,6 +129,8 @@ class TrackIdentificationSnapshot:
             "error": self.error,
             "next_attempt_at": self.next_attempt_at,
             "next_attempt_reason": self.next_attempt_reason,
+            "began_at": self.began_at,
+            "length_seconds": self.length_seconds,
         }
 
 

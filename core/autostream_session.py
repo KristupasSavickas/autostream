@@ -224,13 +224,14 @@ def update_nowplaying_progress(
     repeat_status: Optional[dict],
     sample_rate,
 ) -> None:
-    """Keep the receiver's now-playing clock on the session's position; see
+    """Keep the receiver's now-playing clock on the track's or session's position; see
     OwntoneMetadataPipePublisher.update_progress(). Called every poll cycle,
     after the cycle's session event and any republish. Nothing to do with no
     session."""
     if monitor is None or source is None:
         return
-    monitor._nowplaying_publisher.update_progress(source, repeat_status, sample_rate)
+    monitor._nowplaying_publisher.update_progress(
+        source, repeat_status, sample_rate, monitor._current_nowplaying.clock)
 
 
 def _session_nowplaying_end(monitor: Optional["AudioMonitor"]) -> None:

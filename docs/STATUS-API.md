@@ -37,6 +37,8 @@ or API keys.
 | `error` | string | Python exception class name (e.g. `"TrackIDRateLimitedError"`) for a runtime failure while `state` is `error`. Empty string for a non-error state, and also empty for a configuration-error `error` state (see `next_attempt_reason` for that case). |
 | `next_attempt_at` | float (epoch seconds) or null | When the next identification attempt is scheduled. `null` when nothing is currently scheduled (service disabled, or an attempt is in flight, e.g. `state == "analysing"`). |
 | `next_attempt_reason` | string | Short diagnostic tag for why the next attempt is scheduled the way it is, or why identification last landed where it did (see values below). Empty string alongside a `null` `next_attempt_at`. |
+| `began_at` | float (epoch seconds) or null | When the identified track began. `null` unless the match carries its position and length. |
+| `length_seconds` | float or null | The identified track's length; `null` together with `began_at`. |
 
 **`state` values and default `status_text`**
 
@@ -87,7 +89,9 @@ reschedule request cannot pull the deadline earlier, only push it later.
   "last_attempt_at": 1700000000.0,
   "error": "",
   "next_attempt_at": 1700000300.0,
-  "next_attempt_reason": "match"
+  "next_attempt_reason": "match",
+  "began_at": 1699999925.0,
+  "length_seconds": 200.0
 }
 ```
 
@@ -109,7 +113,9 @@ reschedule request cannot pull the deadline earlier, only push it later.
   "last_attempt_at": null,
   "error": "",
   "next_attempt_at": null,
-  "next_attempt_reason": ""
+  "next_attempt_reason": "",
+  "began_at": null,
+  "length_seconds": null
 }
 ```
 

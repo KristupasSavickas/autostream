@@ -19,9 +19,8 @@ A track is scrobbled once it has been heard for half its length or for four minu
 comes first. Tracks of 30 seconds or less never count. These are Last.fm's own rules.
 
 A track is only scrobbled after a second identification names it again at the position it should
-have reached, so a single wrong match is not recorded. autostream checks again when a play is due
-and just after the track should have ended, which can mean more checks than the
-**Re-identify period** alone.
+have reached, so a single wrong match is not recorded. autostream checks again when a play is due,
+which can mean more checks than the **Re-identify period** alone.
 
 The track length comes from Apple's public catalogue. When it is unknown, four minutes are needed.
 

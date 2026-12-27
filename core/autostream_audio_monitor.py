@@ -31,6 +31,7 @@ from autostream_config import (
 from autostream_nowplaying import (
     NowPlayingMetadata,
     PersistentNowPlayingCache,
+    TrackClock,
     get_shared_metadata_publisher,
     release_shared_metadata_publisher,
     _load_placeholder_artwork,
@@ -44,6 +45,16 @@ def publish_track_service(enabled: bool) -> None:
     """Record whether a track identification service exists: with none, an
     input with nothing playing reads as disabled rather than waiting."""
     _track_writer.update(lambda cur: replace(cur, service_enabled=bool(enabled))).notify()
+
+
+def _track_clock(result, sample_started_at: float) -> Optional[TrackClock]:
+    """The matched track's clock, or None when its length or position is not
+    known, or they contradict each other (another edition's length)."""
+    offset, length = result.offset_seconds, result.length_seconds
+    if offset is None or length is None or offset >= length:
+        return None
+    speed = 1.0 + result.time_skew
+    return TrackClock(sample_started_at - offset / speed, length, speed)
 
 
 def _default_nowplaying_title(input_type: str) -> str:
@@ -1124,10 +1135,13 @@ class AudioMonitor:
 
             if result.matched:
                 jitter = random.uniform(-TRACK_ID_REFRESH_JITTER_SECONDS, TRACK_ID_REFRESH_JITTER_SECONDS)
-                delay = max(1.0, svc.refresh_seconds + jitter)
-                wanted = self._scrobble_match(svc, result, sample_start, now)
-                if wanted is not None:
-                    delay = min(delay, max(1.0, wanted))
+                window = now - sample_start
+                clock = _track_clock(result, time.monotonic() - window)
+                looks = [svc.refresh_seconds + jitter, self._scrobble_match(svc, result, sample_start, now)]
+                if clock is not None:
+                    # Once a whole sample of the next track fits.
+                    looks.append(clock.ends_at + window - time.monotonic())
+                delay = max(1.0, min(look for look in looks if look is not None))
                 self._schedule_track_id_after(now, delay, "match")
                 logging.debug(
                     "track_id[%d]: identified; refresh scheduled in %.0fs (base=%.0fs jitter=%+.0fs).",
@@ -1154,9 +1168,11 @@ class AudioMonitor:
                         artist=result.artist or self._current_nowplaying.artist,
                         album=result.album or self._current_nowplaying.album,
                         artwork=artwork,
+                        clock=clock,
                     )
-                    if new_meta != self._current_nowplaying:
-                        self._current_nowplaying = new_meta
+                    changed = new_meta != self._current_nowplaying
+                    self._current_nowplaying = new_meta
+                    if changed:
                         # publish_refresh(), not publish_start(): this fires
                         # mid-session (track-ID match landing after the
                         # session's pbeg already went out), so it must not
@@ -1178,6 +1194,8 @@ class AudioMonitor:
                         last_attempt_at=now,
                         next_attempt_at=self._ti_next_attempt,
                         next_attempt_reason=self._ti_next_attempt_reason,
+                        began_at=now - (time.monotonic() - clock.started_at) if clock else None,
+                        length_seconds=clock.length_s if clock else None,
                     ))
             elif result.is_configuration_error:
                 self._schedule_track_id_after(now, TRACK_ID_ERROR_RETRY_SECONDS, "error")

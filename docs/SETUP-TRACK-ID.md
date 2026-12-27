@@ -43,6 +43,10 @@ anyway, on this interval (1-15 minutes, shown rounded to the nearest minute). Th
 continuous or noisy records where a track boundary might never trigger a silence gap on its
 own. Lower values catch changes faster but mean autostream checks online more often.
 
+When the track's length is known, autostream also checks just after the track should have ended,
+and the receiver shows the track's length and position. Otherwise the receiver shows the time
+since playback started.
+
 ## Track-change detection
 
 A silence gap of this length (1.00-3.00 seconds) is what autostream uses to decide a track has
