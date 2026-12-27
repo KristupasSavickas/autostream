@@ -22,7 +22,7 @@ def logo_banner_html() -> str:
 
 LICENSE_BANNER_CSS = ""
 
-VIEWPORT_META = '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">'
+VIEWPORT_META = '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">'
 
 # Lets an iPad on iPadOS 17 or earlier open the WebUI from the Home Screen as
 # an app rather than a browser bookmark (iPhones and later iPads do so without
