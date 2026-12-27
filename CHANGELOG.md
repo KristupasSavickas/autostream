@@ -13,6 +13,7 @@ Not part of an official release.
 - added: the Last.fm card shows your profile, and the Home page whether a track has been scrobbled.
 - added: the receiver and the Home page show an identified track's real length and position, and
   autostream checks again just after the track should have ended. Without a known length nothing changes.
+- changed: the web interface no longer zooms on touch screens.
 - added: the Home page shows what an AirPlay receiver plays from another source. Needs a separate service,
   see docs/RECEIVERS.md.
 - changed: an identified track also carries its album, its length and the position it was heard at.
