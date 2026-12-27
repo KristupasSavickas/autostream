@@ -25,7 +25,8 @@ setting, not per input. While identification is in progress the card shows the c
 The periodic re-check of a track that is already identified runs in the background: the card keeps
 showing the track while it runs, and keeps it if the re-check finds nothing or fails; only a detected
 track change, a new session or a replay seek clears it. When the match carries the track's length, a bar
-shows how far it has played.
+shows how far it has played. With [Last.fm](SETUP-LASTFM.md) connected, the card also says whether the
+track has been scrobbled.
 If nothing is found it shows "Unknown track"; if the identification service itself is
 unavailable it shows "Track ID function not available". This works the same way during
 [repeat playback](#repeat-play): identification keeps tracking the replayed recording, not

@@ -27,6 +27,7 @@ from .parts import (
     OutputUnitView,
     PeersPart,
     RepeatPart,
+    ScrobbleView,
     SessionPart,
     SettingsPart,
     Snapshot,
@@ -52,7 +53,7 @@ from .store import Change, Origin, WriterTaken, store
 
 __all__ = [
     "store", "PART_NAMES", "Snapshot", "Change", "Origin", "FrozenDict", "thaw", "WriterTaken",
-    "SessionPart", "RepeatPart", "TrackPart", "InputEntry", "InputsPart",
+    "SessionPart", "RepeatPart", "ScrobbleView", "TrackPart", "InputEntry", "InputsPart",
     "MonitorRuntimeInfo", "HealthPart", "SettingsPart",
     "OutputsPart", "OutputUnitView", "DefaultMemberView", "StartFailure", "EqPart", "DevicesPart", "eq_band_digest",
     "AppliancePart", "DialsPart", "WarningEntry", "WarningsPart", "PeersPart",

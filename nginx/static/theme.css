@@ -666,6 +666,14 @@ button[type=submit]:active {
   letter-spacing: 0.06em;
   margin-bottom: 0.45rem;
 }
+.now-playing-top {
+  display: flex;
+  justify-content: space-between;
+}
+#np-scrobble {
+  font-size: 0.72rem;
+  color: var(--color-text-dim);
+}
 .now-playing-body {
   display: flex;
   align-items: center;
@@ -1175,6 +1183,33 @@ body {
 }
 .setup-list-card:active {
   background: var(--color-surface-pressed);
+}
+.setup-list-card[inert] {
+  background: transparent;
+}
+.setup-list-card[inert] .setup-list-card-title,
+.setup-list-card[inert] .setup-list-chevron {
+  opacity: 0.4;
+}
+#lastfm-error:empty {
+  display: none;
+}
+#lastfm-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  color: var(--color-text);
+  text-decoration: none;
+}
+#lastfm-profile img {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+}
+#lastfm-profile small {
+  display: block;
+  color: var(--color-text-dim);
 }
 .setup-list-card-body {
   display: flex;

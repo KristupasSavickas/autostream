@@ -68,7 +68,8 @@ class Card:
     means the card's own detail HTML supplies its own heading (only
     Factory Reset does this today). ``present`` says whether the card
     exists on this appliance at all (``None``: always); an absent card has
-    no row, no panel and no detail.
+    no row, no panel and no detail. ``usable`` says whether its row can be
+    opened now (``None``: always); otherwise the row is greyed out.
     """
 
     key: str
@@ -77,9 +78,13 @@ class Card:
     render_detail: Callable[[SetupCtx], str]
     detail_header: Optional[str] = None
     present: Optional[Callable[[SetupCtx], bool]] = None
+    usable: Optional[Callable[[SetupCtx], bool]] = None
 
     def is_present(self, ctx: SetupCtx) -> bool:
         return self.present is None or bool(self.present(ctx))
+
+    def is_usable(self, ctx: SetupCtx) -> bool:
+        return self.usable is None or bool(self.usable(ctx))
 
 
 CARDS: list = []
@@ -92,6 +97,7 @@ def register_card(
     render_detail: Callable[[SetupCtx], str],
     detail_header: Optional[str] = None,
     present: Optional[Callable[[SetupCtx], bool]] = None,
+    usable: Optional[Callable[[SetupCtx], bool]] = None,
 ) -> None:
     CARDS.append(
         Card(
@@ -101,6 +107,7 @@ def register_card(
             render_detail=render_detail,
             detail_header=detail_header,
             present=present,
+            usable=usable,
         )
     )
 
@@ -110,9 +117,10 @@ def present_cards(ctx: SetupCtx) -> list:
     return [card for card in CARDS if card.is_present(ctx)]
 
 
-def _setup_list_row_html(card: Card, summary_html: str) -> str:
+def _setup_list_row_html(card: Card, summary_html: str, usable: bool = True) -> str:
+    inert = "" if usable else " inert"
     return f"""
-      <div class="setup-list-card" onclick="openPanel('{card.key}')">
+      <div class="setup-list-card"{inert} onclick="openPanel('{card.key}')">
         <div class="setup-list-card-body">
           <span class="setup-list-card-title">{html.escape(card.title)}</span>
           <span class="setup-list-card-sub" id="{card.key}-card-sub">{summary_html}</span>

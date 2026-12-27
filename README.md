@@ -1,5 +1,7 @@
 # autostream
 
+> This is a modified, unofficial fork of [autostream by Lo-tech Systems](https://github.com/lo-tech-systems/autostream). It adds [Last.fm scrobbling](docs/SETUP-LASTFM.md). See [CHANGELOG.md](CHANGELOG.md) for what was changed.
+
 **Stream turntables and CD players to HomePods, Apple TV, and AirPlay speakers automatically.**
 
 **autostream** connects classic Hi-Fi gear to wireless multi-room speakers, making analogue sources first-class citizens in your AirPlay world. No apps to install and no complex configuration: Just press play.

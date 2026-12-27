@@ -1,7 +1,7 @@
 """tests/test_setup_card_registry.py
 
 The Setup page's card registry: importing the page module fills it with the
-nine cards, in the order they appear on the page (Input 3 is registered on
+ten cards, in the order they appear on the page (Input 3 is registered on
 every appliance and shown only where Bluetooth is installed).
 """
 from __future__ import annotations
@@ -18,6 +18,7 @@ EXPECTED = [
     ("input3", "Input 3 (Bluetooth)"),
     ("playback", "Playback"),
     ("track-id", "Track Identification"),
+    ("lastfm", "Last.fm"),
     ("dials", "Dials"),
     ("customise", "Personalisation"),
     ("system", "System"),
@@ -25,7 +26,7 @@ EXPECTED = [
 ]
 
 
-def test_the_page_module_registers_the_nine_cards_in_page_order():
+def test_the_page_module_registers_the_ten_cards_in_page_order():
     import webui.browser.setup.page  # noqa: F401  (registers the cards)
     from webui.browser.setup import context
 
