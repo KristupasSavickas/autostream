@@ -699,6 +699,30 @@ button[type=submit]:active {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.track-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-dim);
+}
+.track-progress[hidden] {
+  display: none;
+}
+.track-progress div {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+.track-progress i {
+  display: block;
+  height: 100%;
+  background: var(--color-text-dim);
+}
 .now-playing-playing-to {
   font-size: 0.8rem;
   color: var(--color-text-secondary);

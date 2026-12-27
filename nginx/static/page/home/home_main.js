@@ -9,6 +9,7 @@ import { setBase } from './home_intents.js';
 import { initSpeakers, drawSpeakers } from './home_speakers.js';
 import { initAutostart, drawAutostart } from './home_autostart.js';
 import { initNowPlaying, drawNowPlaying } from './home_now_playing.js';
+import { initProgress } from './home_progress.js';
 import { initRepeat, drawRepeat } from './home_repeat.js';
 import { initWarnings, drawWarnings } from './home_warnings.js';
 
@@ -39,6 +40,7 @@ initAutostart();
 initRepeat(pending, redraw);
 initWarnings(redraw);
 initNowPlaying(prefs);
+initProgress(() => stream.now());
 initSelector({ page: 'home', currentId: island.local_id, self: island.selector[0] });
 // Another appliance's page goes back to this one's when the relay says it cannot
 // be had, or after three failures in a row to reach it.

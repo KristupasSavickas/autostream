@@ -64,6 +64,11 @@ class TrackIdentificationResult:
     external_ids: dict = field(default_factory=dict)
     source_detail: str = ""
     is_configuration_error: bool = False
+    # Where in the track the submitted sample starts, how much faster than
+    # recorded it plays (0.008: 0.8% fast) and how long the track is.
+    offset_seconds: Optional[float] = None
+    time_skew: float = 0.0
+    length_seconds: Optional[float] = None
 
     def to_public_dict(self) -> dict:
         return {
@@ -103,6 +108,9 @@ class TrackIdentificationSnapshot:
     # currently scheduled (service disabled, or an attempt is in flight).
     next_attempt_at: Optional[float] = None
     next_attempt_reason: str = ""
+    # Known only for a match that carries its position and length.
+    began_at: Optional[float] = None
+    length_seconds: Optional[float] = None
 
     def to_public_dict(self) -> dict:
         return {
@@ -121,6 +129,8 @@ class TrackIdentificationSnapshot:
             "error": self.error,
             "next_attempt_at": self.next_attempt_at,
             "next_attempt_reason": self.next_attempt_reason,
+            "began_at": self.began_at,
+            "length_seconds": self.length_seconds,
         }
 
 
