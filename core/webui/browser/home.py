@@ -23,12 +23,12 @@ from webui.protocol.state import state_for_page
 from webui import static
 from webui.assets import (
     A2HS_PROMPT_HTML,
-    BANNER_LOGO_HTML,
     ICON_BLUETOOTH,
     ICON_CD,
     ICON_LINE_LEVEL,
     ICON_TURNTABLE,
     INFO_MODAL_HTML,
+    TOP_BAR_BRAND_HTML,
 )
 from webui.common import (
     appliance_selector_entries,
@@ -217,7 +217,7 @@ def send_airplay_page(
         '<button type="button" class="pill-btn small repeat-btn" id="repeat-btn"'
         ' data-state="off" disabled hidden>&#8635; Repeat Play</button>'
     )
-    _top_controls_html = f"<div class='airplay-top-controls'>{_repeat_btn_html}{_top_right_html}</div>"
+    _top_controls_html = f"<header class='airplay-top-controls'>{TOP_BAR_BRAND_HTML}{_repeat_btn_html}{_top_right_html}</header>"
 
     # The Auto-Start pin: in the Master Volume header when that is shown,
     # otherwise in a row of its own above the speaker list.
@@ -257,8 +257,7 @@ def send_airplay_page(
     )
     _autostart_html = "" if show_master_volume else f'<div class="autostart-row">{_autostart_pin_html}</div>'
     _body_html = (
-        f"<div class='airplay-masthead'><div class='airplay-brand'>{BANNER_LOGO_HTML}</div></div>"
-        + _top_controls_html
+        _top_controls_html
         + "<div id='warnings-strip' hidden></div>"
         + _now_playing_card_html
         + _autostart_html

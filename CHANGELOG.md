@@ -14,6 +14,7 @@ Not part of an official release.
 - added: the receiver and the Home page show an identified track's real length and position, and
   autostream checks again just after the track should have ended. Without a known length nothing changes.
 - changed: the web interface no longer zooms on touch screens.
+- changed: the Home page has a small header card, not a banner.
 - changed: a new record or track is identified from its first 5 seconds, rather than after 25, and the Home
   page says so while it tries. The default lead-in is now 0.
 - added: the Home page shows what an AirPlay receiver plays from another source. Needs a separate service,

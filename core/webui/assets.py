@@ -74,6 +74,16 @@ A2HS_PROMPT_HTML = """
   </div>
 """
 
+TOP_BAR_BRAND_HTML = (
+    '<div class="brand"><svg viewBox="0 0 90 90" aria-hidden="true">'
+    '<path fill="currentColor" fill-rule="evenodd" d="M59.3 7.7A42.5 42.5 0 1 0 82.4 30.8H65.5a6.2 6.2 0 0 1-6.2-6.2Z'
+    'M57.2 47a14.2 14.2 0 1 1-28.4 0a14.2 14.2 0 0 1 28.4 0Z"/>'
+    '<circle fill="currentColor" cx="43" cy="47" r="7.1"/>'
+    '<path fill="none" stroke="#e97132" stroke-width="7"'
+    ' d="M63.3 16.6A10.2 10.2 0 0 1 73.5 26.8M63.3 3.8A23 23 0 0 1 86.3 26.8"/>'
+    '</svg>autostream</div>'
+)
+
 # ── Bottom nav icons (Feather-style inline SVG) ──────────────────────────────
 
 NAV_ICON_HOME = (
