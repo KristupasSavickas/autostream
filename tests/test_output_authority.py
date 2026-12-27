@@ -36,6 +36,7 @@ from autostream_state import Origin
 from output_fakes import (
     FakeBackend, FakeSource, async_hello, error, group_row, homepods_row, row, snap, state_event,
 )
+from autostream_state.parts import Elsewhere
 from autostream_state.outputs import (
     START_PENDING_S,
     PlayerServiceBackend,
@@ -3051,6 +3052,18 @@ class TestOutsideFields:
         assert [(u.in_use_id, u.in_use_by) for u in snap().units] == [("id1", "hall"), ("", "")]
         w.a.set_remote_usage({})
         assert snap().unit("1").in_use_by == ""
+
+    def test_what_another_source_plays_is_shown_unless_selected_here(self, w):
+        merge(w, [row(1, "Kitchen"), row(2, "Lounge", selected=True)])
+        w.a.select("2", Origin.USER)
+        told = Elsewhere(state="playing", title="Song")
+        w.a.set_elsewhere({"1": told, "2": told})
+        assert [u.elsewhere for u in snap().units] == [told, None]
+        v = state.store().snapshot().version
+        w.a.set_elsewhere({"1": told, "2": told})
+        assert state.store().snapshot().version == v
+        w.a.set_elsewhere({})
+        assert snap().unit("1").elsewhere is None
 
     def test_an_unchanged_setter_does_not_move_the_version(self, w):
         merge(w, [row(1, "Kitchen")])

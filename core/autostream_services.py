@@ -16,6 +16,7 @@ from typing import Callable, Optional
 import autostream_appliance_state as appliance_state
 import autostream_appliances as appliances
 import autostream_dials as dials
+import autostream_receivers as receivers
 import autostream_monitor_client as monitor_client
 import autostream_runtime as runtime
 import autostream_state
@@ -26,6 +27,7 @@ from autostream_bluetooth_client import (
 )
 from autostream_bluetooth_facts import bluetooth_installed
 from autostream_intents import Intent, Origin, submit
+from autostream_state.outputs import get_authority
 
 _OWNER = "autostream_services"
 _devices_writer = autostream_state.store().claim("devices", _OWNER)
@@ -34,6 +36,7 @@ _devices_writer = autostream_state.store().claim("devices", _OWNER)
 # a reload bounces the monitor's inputs, which is disruptive if repeated
 # faster than the other end could plausibly release and re-pin the cable.
 LOCKOUT_RELOAD_COOLDOWN_SECONDS = 120.0
+RECEIVER_CHECK_SECONDS = 1.0
 
 
 def normalize_monitor_devices(devices: Optional[list[dict]]) -> list[dict]:
@@ -219,6 +222,13 @@ def _publish_devices(devices: list, bluetooth_status: Optional[dict]) -> None:
     )).notify()
 
 
+def _receiver_loop(life: runtime.Lifecycle) -> None:
+    """Background loop: show what AirPlay receivers play from other sources."""
+    while not life.stopping():
+        get_authority().set_elsewhere(receivers.playing())
+        life.wait(RECEIVER_CHECK_SECONDS)
+
+
 def _device_scan_loop(life: runtime.Lifecycle, settings) -> None:
     """Background loop: refresh visible ALSA capture devices (and, when
     the Bluetooth-input subsystem is installed, the autostream_bluetooth
@@ -320,6 +330,9 @@ def start(
         threading.Thread(
             target=_device_scan_loop, args=(life, settings),
             name="device-scan", daemon=True,
+        ).start()
+        threading.Thread(
+            target=_receiver_loop, args=(life,), name="receivers", daemon=True,
         ).start()
         threading.Thread(
             target=_announcement_loop, args=(life, settings, app_version),

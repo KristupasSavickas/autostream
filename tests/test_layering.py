@@ -27,7 +27,7 @@ _L0 = """
 align_tone appliance_identity artwork auth backend_events bluetooth_client
 bluetooth_facts bluetooth_presentation bluetooth_protocol commissioning config debounce dial_gpio dials eq_bands
 lastfm licensing logging mdns monitor_client nowplaying
-owntone owntone_mini peer_client peer_http peer_registry pin_pairing playback_stats player_service players protocol
+owntone owntone_mini peer_client peer_http peer_registry pin_pairing playback_stats player_service players protocol receivers
 runtime runtime_state session_flag settings settings_schema start_buffer_cache system_stats
 sysutils watcher_client wifi_network wifi_signal
 """.split()
@@ -120,6 +120,8 @@ ALLOWED_FOR_WEBUI: dict[str, frozenset[str]] = {
     "autostream_logging": frozenset({"*"}),
     # The account behind the Last.fm card and its sign-in.
     "autostream_lastfm": frozenset({"client", "LastFmError"}),
+    # The cover of what a receiver plays from another source: a file read.
+    "autostream_receivers": frozenset({"cover"}),
     "autostream_eq_bands": frozenset({"OUTPUT_PEQ_BANDS"}),
     # Setting keys and their bounds, and two pure mappings: constants and
     # functions with no coordinator state.

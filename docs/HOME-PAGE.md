@@ -66,6 +66,7 @@ showing:
   speaker itself (see [Personalisation](SETUP-PERSONALISATION.md)). Pressing Play on that
   speaker starts it again, as does switching it off and on here. A speaker that is on but
   muted reads **Muted**.
+- What it plays from another source, if the [receiver watcher](RECEIVERS.md) is installed.
 - An on/off toggle.
 - When the output is on, a **Volume:** slider (0-100%) underneath.
 
