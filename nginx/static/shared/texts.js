@@ -42,6 +42,9 @@ export const RELAY = {
 };
 export const SELECTOR_NOTE = { update: 'needs an update', setup: 'not set up' };
 
+// An identified track's play on Last.fm, by state
+export const SCROBBLE = { scrobbling: 'Scrobbling', scrobbled: 'Scrobbled', failed: 'Not scrobbled' };
+
 export const CHIP = {
   on: 'On',
   off: 'Off',

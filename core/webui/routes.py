@@ -908,6 +908,84 @@ register(
 
 register(
     Route(
+        path="/api/lastfm/profile",
+        methods=("GET",),
+        handler="webui.browser.api_lastfm.send_profile_json",
+        auth=AuthRequirement.FULL,
+        kind="api",
+        allow_unconfigured=False,
+    )
+)
+
+register(
+    Route(
+        path="/api/lastfm/application",
+        methods=("POST",),
+        handler="webui.browser.api_lastfm.send_application_json",
+        auth=AuthRequirement.FULL,
+        kind="api",
+        allow_unconfigured=False,
+    )
+)
+
+register(
+    Route(
+        path="/api/lastfm/application/forget",
+        methods=("POST",),
+        handler="webui.browser.api_lastfm.send_forget_application_json",
+        auth=AuthRequirement.FULL,
+        kind="api",
+        allow_unconfigured=False,
+    )
+)
+
+register(
+    Route(
+        path="/api/lastfm/connect",
+        methods=("POST",),
+        handler="webui.browser.api_lastfm.send_connect_json",
+        auth=AuthRequirement.FULL,
+        kind="api",
+        allow_unconfigured=False,
+    )
+)
+
+register(
+    Route(
+        path="/api/lastfm/enabled",
+        methods=("POST",),
+        handler="webui.browser.api_lastfm.send_enabled_json",
+        auth=AuthRequirement.FULL,
+        kind="api",
+        allow_unconfigured=False,
+    )
+)
+
+register(
+    Route(
+        path="/api/lastfm/disconnect",
+        methods=("POST",),
+        handler="webui.browser.api_lastfm.send_disconnect_json",
+        auth=AuthRequirement.FULL,
+        kind="api",
+        allow_unconfigured=False,
+    )
+)
+
+register(
+    Route(
+        path="/lastfm/callback",
+        methods=("GET",),
+        handler="webui.browser.api_lastfm.send_callback",
+        auth=AuthRequirement.FULL,
+        kind="page",
+        allow_unconfigured=False,
+        comment="Last.fm redirects the browser here; the state in the query proves the sign-in began here.",
+    )
+)
+
+register(
+    Route(
         path="/api/settings/hostname",
         methods=("POST",),
         handler="webui.browser.api_settings.send_hostname_post_json",

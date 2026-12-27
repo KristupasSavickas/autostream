@@ -86,6 +86,7 @@ var pageData = (function () {
           if (id === 'system' && typeof _initSystemCard === 'function') _initSystemCard();
           if (id === 'customise' && typeof _initCustomiseCard === 'function') _initCustomiseCard();
           if (id === 'dials' && typeof _initDialsCard === 'function') _initDialsCard();
+          if (id === 'lastfm') _initLastfmCard();
         }
         async function openPanel(id) {
           document.querySelectorAll('.setup-detail-panel').forEach(function(p) { p.classList.remove('active'); });
@@ -109,9 +110,11 @@ var pageData = (function () {
           if (openedInput !== null && typeof _inputLevelPoller !== 'undefined') _inputLevelPoller.start();
           if (id === 'system' && typeof _networkAdapterInfoPoller !== 'undefined') _networkAdapterInfoPoller.start();
         }
-        // Deep links from the Home page's warning cards (dial update, sample rate).
+        // Deep links from the Home page's warning cards (dial update, sample rate)
+        // and from the Last.fm sign-in.
         window.addEventListener('DOMContentLoaded', function() {
           if (location.hash === '#dials') openPanel('dials');
+          if (location.hash === '#lastfm') openPanel('lastfm');
           SETUP_INPUT_INDICES.forEach(function(i) {
             if (location.hash === '#input' + i) openPanel('input' + i);
           });
@@ -288,6 +291,9 @@ var pageData = (function () {
           if (!sub || !_setupPanelIsLoaded('track-id')) return;
           var cb = document.getElementById('track_identification_enabled');
           sub.textContent = (cb && cb.checked) ? 'On' : 'Off';
+          var lastfm = document.getElementById('lastfm-card-sub');
+          lastfm.textContent = (cb && cb.checked) ? '' : 'Requires "Track Identification"';
+          lastfm.closest('.setup-list-card').inert = !(cb && cb.checked);
         }
         function applyDarkMode(enabled) {
           document.documentElement.setAttribute('data-theme', enabled ? 'dark' : 'light');

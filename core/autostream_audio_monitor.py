@@ -47,6 +47,12 @@ def publish_track_service(enabled: bool) -> None:
     _track_writer.update(lambda cur: replace(cur, service_enabled=bool(enabled))).notify()
 
 
+def set_scrobble(input_index: int, view: Optional[autostream_state.ScrobbleView]):
+    """Publish the play of an input's track; the caller delivers the change."""
+    return _track_writer.update(lambda cur: replace(
+        cur, scrobbles=autostream_state.FrozenDict({**cur.scrobbles, input_index: view})))
+
+
 def _track_clock(result, sample_started_at: float) -> Optional[TrackClock]:
     """The matched track's clock, or None when its length or position is not
     known, or they contradict each other (another edition's length)."""
@@ -553,6 +559,7 @@ class AudioMonitor:
             self._ti_next_attempt = 0.0
             self._ti_next_attempt_reason = ""
             self._ti_last_identified_at = 0.0
+            self._forget_scrobble_play()
             if runtime._track_id_service is not None:
                 svc = runtime._track_id_service
                 delay = svc.analysis_lead_in_seconds + svc.snapshot_seconds
@@ -672,6 +679,7 @@ class AudioMonitor:
             self._ti_next_attempt = 0.0
             self._ti_next_attempt_reason = ""
         self._ti_last_identified_at = 0.0
+        self._forget_scrobble_play()
         if runtime._track_id_service is not None:
             svc = runtime._track_id_service
             delay = svc.analysis_lead_in_seconds + svc.snapshot_seconds
@@ -787,6 +795,20 @@ class AudioMonitor:
             else:
                 from track_id.models import disabled_snapshot
                 self._set_ti_snapshot(disabled_snapshot())
+
+    def _forget_scrobble_play(self) -> None:
+        if runtime._scrobbler is not None:
+            self._ti_pending.append(runtime._scrobbler.reset(self.input_index))
+
+    def _scrobble_match(self, svc, result, sample_start: float, now: float) -> Optional[float]:
+        """Report a match to the scrobbler. Returns the seconds until it wants
+        the next one, or None."""
+        if runtime._scrobbler is None:
+            return None
+        return runtime._scrobbler.on_match(
+            self.input_index, result, sample_start=sample_start, now=now,
+            audible_from=sample_start - svc.analysis_lead_in_seconds,
+        )
 
     def _teardown_identification_after_replay(self) -> None:
         """Drop this monitor's identification state once its replay has ended.
@@ -1121,11 +1143,11 @@ class AudioMonitor:
                 jitter = random.uniform(-TRACK_ID_REFRESH_JITTER_SECONDS, TRACK_ID_REFRESH_JITTER_SECONDS)
                 window = now - sample_start
                 clock = _track_clock(result, time.monotonic() - window)
-                looks = [svc.refresh_seconds + jitter]
+                looks = [svc.refresh_seconds + jitter, self._scrobble_match(svc, result, sample_start, now)]
                 if clock is not None:
                     # Once a whole sample of the next track fits.
                     looks.append(clock.ends_at + window - time.monotonic())
-                delay = max(1.0, min(looks))
+                delay = max(1.0, min(look for look in looks if look is not None))
                 self._schedule_track_id_after(now, delay, "match")
                 logging.debug(
                     "track_id[%d]: identified; refresh scheduled in %.0fs (base=%.0fs jitter=%+.0fs).",
