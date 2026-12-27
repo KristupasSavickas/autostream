@@ -17,6 +17,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
+from autostream_receivers import Elsewhere
 from autostream_peer_client import RosterEntry
 from autostream_playback_stats import PlaybackSnapshot
 from autostream_players import OutputInfo
@@ -241,6 +242,7 @@ class OutputUnitView:
     in_use_by: str = ""                     # the hostname of the other appliance playing it, or "" (never while it is selected here)
     in_use_id: str = ""                     # that appliance's id, or ""
     held: bool = False                      # the speaker paused itself and is held until its Play
+    elsewhere: Optional[Elsewhere] = None   # what another source plays on it (never while it is selected here)
 
     @property
     def offline(self) -> bool:
@@ -512,7 +514,7 @@ def _outputs_digest(p: OutputsPart) -> tuple:
         tuple(
             (u.id, u.name, u.shown_selected, u.volume, u.muted, u.availability,
              _unit_pin_fields(u), u.reported.type if u.reported is not None else "", u.connecting, u.stopping,
-             u.auto_start, u.hidden, u.pin_claim, u.in_use_by, u.in_use_id, u.held)
+             u.auto_start, u.hidden, u.pin_claim, u.in_use_by, u.in_use_id, u.held, u.elsewhere)
             for u in p.units
         ),
         p.connected, p.muted_all, p.silence_chosen,

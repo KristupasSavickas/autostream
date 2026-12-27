@@ -68,7 +68,7 @@ from . import live, spread
 from .lost_backoff import LostBackoff
 from .player_model import PendingStart, PlayerModel
 from .origin import Origin
-from .parts import DefaultMemberView, OutputsPart, OutputUnitView, StartFailure
+from .parts import DefaultMemberView, Elsewhere, OutputsPart, OutputUnitView, StartFailure
 from .store import store
 
 LOG = logging.getLogger("autostream.outputs")
@@ -509,6 +509,7 @@ class OutputAuthority:
         self._start_volume = 20
         self._pending: set[str] = set()   # member keys still to add this session
         self._hidden: frozenset[str] = frozenset()      # casefolded names the user hides
+        self._elsewhere: dict[str, Elsewhere] = {}           # unit id -> what another source plays on it
         self._remote_usage: dict[str, tuple[str, str]] = {}   # casefolded name -> (id, hostname) of the other appliance playing it
         self._claims_published: dict[str, str] = {}     # unit id -> the PIN claim the part last carried
         self._start_failure: Optional[StartFailure] = None
@@ -792,6 +793,16 @@ class OutputAuthority:
             pending = self._publish_locked(Origin.SYSTEM, None)
         pending.notify()
 
+    def set_elsewhere(self, elsewhere: dict[str, Elsewhere]) -> None:
+        """What speakers play from other sources, by unit id."""
+        self._touched = True
+        with self._lock:
+            if elsewhere == self._elsewhere:
+                return
+            self._elsewhere = elsewhere
+            pending = self._publish_locked(Origin.SYSTEM, None)
+        pending.notify()
+
     def republish(self) -> None:
         """Publish the part again, for what it reads outside the authority (a
         PIN claim made or released)."""
@@ -943,6 +954,7 @@ class OutputAuthority:
         return dataclasses.replace(
             view, hidden=key in self._hidden, pin_claim=claim,
             in_use_by=in_use_by, in_use_id=in_use_id,
+            elsewhere=None if view.shown_selected else self._elsewhere.get(view.id),
         )
 
     def _build_part_locked(self) -> OutputsPart:

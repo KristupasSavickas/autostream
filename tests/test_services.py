@@ -67,10 +67,11 @@ class TestStart:
             services.start(life, "settings", config_path="c.ini", state_path="s.json",
                            app_version=lambda: "v")
 
-        assert order == ["dials", "appliance_state", "thread:device-scan",
+        assert order == ["dials", "appliance_state", "thread:device-scan", "thread:receivers",
                          "thread:announce-reconcile", "thread:vibra-runtime-refresh"]
-        scan, announce, _vibra = threads
+        scan, receivers, announce, _vibra = threads
         assert scan[0] is services._device_scan_loop and scan[1] == (life, "settings")
+        assert receivers[0] is services._receiver_loop and receivers[1] == (life,)
         assert announce[0] is services._announcement_loop
         assert announce[1] == (life, "settings", announce[1][2])
         assert all(t[3] is True for t in threads)
