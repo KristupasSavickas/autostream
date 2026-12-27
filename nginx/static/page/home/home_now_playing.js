@@ -1,6 +1,7 @@
 // The Now Playing card and its level meter. What to show is worked out in
 // state_view.js; this only draws it.
 import { nowPlaying, activeInput, playing } from '../../shared/state_view.js';
+import { SCROBBLE } from '../../shared/texts.js';
 import { buildProgress, drawProgress } from './home_progress.js';
 
 const THRESHOLDS = [-60, -48, -36, -24, -12, -6, -3];
@@ -52,10 +53,17 @@ function drawIcon(icon, np, icons) {
   img.src = np.artUrl;
 }
 
+// The identified track and its play on Last.fm, or empty.
+function identified(p) {
+  const { entries = {}, scrobbles = {} } = p.track || {};
+  const n = activeInput(p);
+  const t = entries[n];
+  return playing(p) && t && t.state === 'identified' ? { t, scrobble: scrobbles[n] || {} } : { t: {}, scrobble: {} };
+}
+
 // Heard later than captured, by the player's start buffer, like the meter.
-function progress(p) {
-  const t = ((p.track && p.track.entries) || {})[activeInput(p)] || {};
-  return playing(p) && t.began_at ? { position: 0, at: t.began_at + (delayBins * BIN_MS) / 1000, length: t.length_seconds } : null;
+function progress(t) {
+  return t.began_at ? { position: 0, at: t.began_at + (delayBins * BIN_MS) / 1000, length: t.length_seconds } : null;
 }
 
 export function initNowPlaying(prefs) {
@@ -73,7 +81,9 @@ export function drawNowPlaying(p, prefs, icons) {
   $('np-name').textContent = np.title;
   $('np-signal').textContent = np.subtitle;
   drawIcon($('np-icon'), np, icons);
-  drawProgress(card.querySelector('.track-progress'), progress(p));
+  const { t, scrobble } = identified(p);
+  drawProgress(card.querySelector('.track-progress'), progress(t));
+  $('np-scrobble').textContent = SCROBBLE[scrobble.state] || '';
   const n = activeInput(p);
   if (!playing(p)) { queue = []; vuInput = -1; return; }
   const e = ((p.inputs && p.inputs.entries) || []).find((x) => x.index === n);

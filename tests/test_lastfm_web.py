@@ -130,6 +130,16 @@ def test_a_refusal_by_lastfm_is_shown(browser, lastfm, monkeypatch):
     assert not lastfm.active and "Sign-in failed" in detail()
 
 
+def test_the_card_gets_the_picture_and_the_number_of_plays(browser, lastfm, monkeypatch):
+    sign_in(browser)
+    user = {"playcount": "1234", "image": [{"size": "large", "#text": "https://img/l.png"}]}
+    monkeypatch.setattr(lastfm, "_call", lambda *a, **k: {"user": user})
+    reply = browser.get(f"{browser.base}/api/lastfm/profile", timeout=5)
+    assert reply.json() == {"ok": True, "picture": "https://img/l.png", "plays": 1234}
+    lastfm.disconnect()
+    assert browser.get(f"{browser.base}/api/lastfm/profile", timeout=5).status_code == 502
+
+
 def test_switching_off_and_disconnecting(browser, lastfm):
     sign_in(browser)
     assert post(browser, "enabled", {"enabled": False}).ok and not lastfm.active

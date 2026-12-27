@@ -85,9 +85,17 @@ class RepeatPart:
 
 
 @dataclass(frozen=True)
+class ScrobbleView:
+    """An identified track's play on Last.fm."""
+
+    state: str = ""                         # "scrobbling" | "scrobbled" | "failed", or "" when it will not count
+
+
+@dataclass(frozen=True)
 class TrackPart:
     entries: FrozenDict = field(default_factory=FrozenDict)   # input index -> TrackIdentificationSnapshot
     service_enabled: bool = False           # an identification service exists
+    scrobbles: FrozenDict = field(default_factory=FrozenDict)   # input index -> ScrobbleView, or None
 
 
 @dataclass(frozen=True)
@@ -448,6 +456,7 @@ def _track_part_digest(p: TrackPart) -> tuple:
     return (
         p.service_enabled,
         tuple((i, track_digest(s), s.began_at, s.length_seconds) for i, s in sorted(p.entries.items())),
+        p.scrobbles,
     )
 
 

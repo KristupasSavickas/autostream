@@ -86,6 +86,7 @@ var pageData = (function () {
           if (id === 'system' && typeof _initSystemCard === 'function') _initSystemCard();
           if (id === 'customise' && typeof _initCustomiseCard === 'function') _initCustomiseCard();
           if (id === 'dials' && typeof _initDialsCard === 'function') _initDialsCard();
+          if (id === 'lastfm') _initLastfmCard();
         }
         async function openPanel(id) {
           document.querySelectorAll('.setup-detail-panel').forEach(function(p) { p.classList.remove('active'); });

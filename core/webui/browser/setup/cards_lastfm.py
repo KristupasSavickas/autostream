@@ -7,6 +7,7 @@ The Last.fm card of the Setup page.
 from __future__ import annotations
 
 import html
+from urllib.parse import quote
 
 from autostream_lastfm import client
 from webui.common import settings_card_html
@@ -33,13 +34,18 @@ _FORGET_HTML = """
 
 def _account_html(status: dict) -> str:
     checked = " checked" if status["enabled"] else ""
+    name = status["username"]
     return f"""
+          <a id="lastfm-profile" href="https://www.last.fm/user/{quote(name)}" target="_blank" rel="noopener">
+            <img alt="" referrerpolicy="no-referrer" hidden>
+            <span><strong>{html.escape(name)}</strong><small id="lastfm-plays"></small></span>
+          </a>
           <div class="setup-customise-row" style="margin-top:0.5rem;">
             <label class="output-toggle" style="margin:0;">
               <input type="checkbox" id="lastfm_enabled"{checked} onchange="lastfmSetEnabled(this.checked)">
               <span class="switch"></span>
             </label>
-            <span>Scrobble as {html.escape(status['username'])}</span>
+            <span>Scrobble</span>
           </div>
           <button type="button" class="pill-btn small" style="margin-top:1rem;" onclick="lastfmDisconnect()">Disconnect</button>"""
 

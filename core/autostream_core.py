@@ -353,7 +353,7 @@ def _bootstrap(config_path: str, start_webui, settings) -> _BootstrapResult:
         logging.warning("apply_startup_log_level: import or apply failed; continuing")
     audit_static_system_facts()
     playback_tracking.ensure_playback_tracker(cfg)
-    runtime._scrobbler = Scrobbler(lastfm.client(), runtime._task_pool.submit)
+    runtime._scrobbler = Scrobbler(lastfm.client(), runtime._task_pool.submit, audio_monitor.set_scrobble)
     _install_state = get_install_state(Path("/var/lib/autostream/install-state.env"))
     version = _install_state.get("AUTOSTREAM_RELEASE_TAG", "")
     # Always logged, whatever the level (see log_lifecycle()): a log bundle

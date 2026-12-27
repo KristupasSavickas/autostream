@@ -10,6 +10,7 @@ Not part of an official release.
 - fixed: an output gain beyond 10 dB either way, which the Equaliser page allows, no longer stops all
   playback after a restart.
 - added: Last.fm scrobbling of identified tracks, with a sign-in card in Setup.
+- added: the Last.fm card shows your profile, and the Home page whether a track has been scrobbled.
 - added: the receiver and the Home page show an identified track's real length and position, and
   autostream checks again just after the track should have ended. Without a known length nothing changes.
 - added: the Home page shows what an AirPlay receiver plays from another source. Needs a separate service,

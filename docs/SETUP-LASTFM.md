@@ -10,7 +10,8 @@ Open **Setup**, then **Last.fm**, and press **Connect**. If the card asks for an
 [The API key](#the-api-key). Last.fm asks whether to allow access. Say
 yes, and it returns you to the card.
 
-The toggle stops scrobbling and keeps the account. **Disconnect** forgets the account. To withdraw
+The card shows your picture and number of scrobbles, and opens your Last.fm profile. The toggle stops
+scrobbling and keeps the account. **Disconnect** forgets the account. To withdraw
 access on Last.fm's side as well, remove the application in your Last.fm settings.
 
 ## What counts as a play
@@ -23,6 +24,9 @@ have reached, so a single wrong match is not recorded. autostream checks again w
 which can mean more checks than the **Re-identify period** alone.
 
 The track length comes from Apple's public catalogue. When it is unknown, four minutes are needed.
+
+The Home page says **Scrobbling** while a track is on its way to counting and **Scrobbled** once Last.fm
+has taken it. **Not scrobbled** means Last.fm refused it or could not be reached; it is not sent again.
 
 ## What leaves the device
 

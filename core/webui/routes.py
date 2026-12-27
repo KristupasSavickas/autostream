@@ -919,6 +919,17 @@ register(
 
 register(
     Route(
+        path="/api/lastfm/profile",
+        methods=("GET",),
+        handler="webui.browser.api_lastfm.send_profile_json",
+        auth=AuthRequirement.FULL,
+        kind="api",
+        allow_unconfigured=False,
+    )
+)
+
+register(
+    Route(
         path="/api/lastfm/application",
         methods=("POST",),
         handler="webui.browser.api_lastfm.send_application_json",

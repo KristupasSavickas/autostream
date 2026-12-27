@@ -19,7 +19,7 @@ import secrets
 import threading
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 from urllib.parse import urlencode
 
 import requests
@@ -105,6 +105,7 @@ class LastFm:
         self._state_path = state_path
         self._lock = threading.Lock()
         self._sign_in = ""
+        self.on_inactive: Callable[[], None] = lambda: None     # called when plays are no longer to be reported
 
     @property
     def _application(self) -> Application:
@@ -201,23 +202,39 @@ class LastFm:
     def send_now_playing(self, track: Track) -> None:
         self._report("track.updateNowPlaying", track.params())
 
-    def send_play(self, track: Track, started_at: float) -> None:
+    def send_play(self, track: Track, started_at: float) -> bool:
+        """Returns whether Last.fm took the play."""
         fields = {**track.params(), "timestamp": str(int(started_at))}
-        self._report("track.scrobble", {f"{name}[0]": value for name, value in fields.items()})
+        reply = self._report("track.scrobble", {f"{name}[0]": value for name, value in fields.items()})
+        taken = reply is not None and int(reply["scrobbles"]["@attr"]["accepted"]) == 1
+        if reply is not None and not taken:
+            _log.warning("lastfm: play ignored")
+        return taken
 
-    def _report(self, method: str, params: dict) -> None:
-        """Send once. Blocks on the network; what fails is logged and lost."""
+    def profile(self) -> Optional[dict]:
+        """The connected user's picture ("" for none) and number of plays."""
+        reply = self._report("user.getInfo", {})
+        if reply is None:
+            return None
+        user = reply["user"]
+        pictures = {image["size"]: image["#text"] for image in user["image"]}
+        return {"picture": pictures.get("large", ""), "plays": int(user["playcount"])}
+
+    def _report(self, method: str, params: dict) -> Optional[dict]:
+        """Ask once on the user's behalf. Blocks on the network; what fails is
+        logged and lost, and the answer is None."""
         session_key = self._account.get("session_key")
         if not session_key:
-            return
+            return None
         try:
-            self._call(method, {**params, "sk": session_key})
+            return self._call(method, {**params, "sk": session_key})
         except requests.RequestException as exc:
             _log.warning("lastfm: %s not sent: %s", method, type(exc).__name__)
         except LastFmError as exc:
             _log.warning("lastfm: %s refused, error %d: %s", method, exc.code, exc)
             if exc.code in SESSION_ERRORS:
                 self._end_session(session_key, str(exc))
+        return None
 
     def _end_session(self, session_key: str, error: str) -> None:
         with self._lock:
@@ -228,6 +245,8 @@ class LastFm:
     def _save(self) -> None:
         state = {"application": asdict(self._entered), "account": self._account}
         atomic_write_file(self._state_path, lambda f: json.dump(state, f), mode=0o600)
+        if not self.active:
+            self.on_inactive()
 
     def _call(self, method: str, params: dict, application: Optional[Application] = None) -> dict:
         application = application or self._application

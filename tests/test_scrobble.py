@@ -1,6 +1,8 @@
 """When an identified track counts as a Last.fm play."""
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from autostream_scrobble import Scrobbler
@@ -14,6 +16,7 @@ LEAD_IN = 10.0
 class FakeLastFm:
     def __init__(self):
         self.active = True
+        self.takes_plays = True
         self.now_playing = []
         self.plays = []
 
@@ -22,6 +25,7 @@ class FakeLastFm:
 
     def send_play(self, track, started_at):
         self.plays.append((track.title, started_at))
+        return self.takes_plays
 
 
 @pytest.fixture
@@ -32,7 +36,13 @@ def lastfm():
 @pytest.fixture
 def match(lastfm):
     """Match *title* at *now*, for a track that began at *track_start*."""
-    scrobbler = Scrobbler(lastfm, lambda key, send, *args: send(*args))
+    shown = {}
+
+    def publish(input_index, view):
+        shown[input_index] = view and view.state
+        return SimpleNamespace(notify=lambda: None)
+
+    scrobbler = Scrobbler(lastfm, lambda key, send, *args: send(*args), publish)
 
     def _match(now, title="Song", track_start=START, length=200.0, skew=0.0, offset=True):
         sample_start = now - WINDOW
@@ -44,6 +54,7 @@ def match(lastfm):
             sample_start=sample_start, now=now, audible_from=sample_start - LEAD_IN)
 
     _match.scrobbler = scrobbler
+    _match.shown = lambda: shown.get(1)
     return _match
 
 
@@ -129,6 +140,46 @@ def test_a_new_session_starts_afresh(match, lastfm):
     match.scrobbler.reset(1)
     match(START + 100)
     assert lastfm.plays == []
+
+
+def test_the_page_follows_a_play(match):
+    match(START + 25)
+    assert match.shown() == "scrobbling"
+    match(START + 100)
+    assert match.shown() == "scrobbled"
+    match(START + 225, title="Next", track_start=START + 200)
+    assert match.shown() == "scrobbling"
+    match.scrobbler.reset(1)
+    assert match.shown() is None
+
+
+def test_the_page_says_when_lastfm_does_not_take_a_play(match, lastfm):
+    lastfm.takes_plays = False
+    match(START + 25)
+    match(START + 100)
+    assert match.shown() == "failed"
+
+
+def test_the_page_promises_nothing_for_a_track_too_short_to_count(match):
+    match(START + 26, title="Short", length=30.0)
+    assert match.shown() == ""
+
+
+def test_a_late_answer_does_not_touch_the_next_track(match, lastfm):
+    waiting = []
+    match.scrobbler._submit = lambda key, send, *args: waiting.append((send, args))
+    match(START + 25)
+    match(START + 100)
+    match(START + 225, title="Next", track_start=START + 200)
+    for send, args in waiting:
+        send(*args)
+    assert lastfm.plays == [("Song", START)] and match.shown() == "scrobbling"
+
+
+def test_the_page_shows_nothing_once_lastfm_is_switched_off(match, lastfm):
+    match(START + 25)
+    lastfm.on_inactive()
+    assert match.shown() is None
 
 
 def test_nothing_is_asked_or_kept_while_off(match, lastfm):

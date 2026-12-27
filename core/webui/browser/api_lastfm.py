@@ -17,6 +17,15 @@ from webui import common
 CARD_URL = "/setup#lastfm"
 
 
+def send_profile_json(handler, state) -> None:
+    """GET /api/lastfm/profile -> {"picture", "plays"}"""
+    profile = client().profile()
+    if profile is None:
+        common.send_json(handler, 502, {"ok": False, "error": "Could not reach Last.fm"})
+        return
+    common.send_json(handler, 200, {"ok": True, **profile})
+
+
 def send_application_json(handler, state, body_str: str) -> None:
     """POST /api/lastfm/application {"api_key", "shared_secret"}"""
     body = common._route_post_json_obj(handler) or {}

@@ -47,6 +47,12 @@ def publish_track_service(enabled: bool) -> None:
     _track_writer.update(lambda cur: replace(cur, service_enabled=bool(enabled))).notify()
 
 
+def set_scrobble(input_index: int, view: Optional[autostream_state.ScrobbleView]):
+    """Publish the play of an input's track; the caller delivers the change."""
+    return _track_writer.update(lambda cur: replace(
+        cur, scrobbles=autostream_state.FrozenDict({**cur.scrobbles, input_index: view})))
+
+
 def _track_clock(result, sample_started_at: float) -> Optional[TrackClock]:
     """The matched track's clock, or None when its length or position is not
     known, or they contradict each other (another edition's length)."""
@@ -792,7 +798,7 @@ class AudioMonitor:
 
     def _forget_scrobble_play(self) -> None:
         if runtime._scrobbler is not None:
-            runtime._scrobbler.reset(self.input_index)
+            self._ti_pending.append(runtime._scrobbler.reset(self.input_index))
 
     def _scrobble_match(self, svc, result, sample_start: float, now: float) -> Optional[float]:
         """Report a match to the scrobbler. Returns the seconds until it wants

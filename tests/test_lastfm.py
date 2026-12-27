@@ -44,6 +44,9 @@ class FakeHandler(BaseHTTPRequestHandler):
             body = {"error": 4, "message": "Unauthorized Token"}
         elif params["method"] == "auth.getSession":
             body = {"session": {"name": "listener", "key": "sk", "subscriber": 0}}
+        elif params["method"] == "user.getInfo":
+            body = {"user": {"playcount": "1234", "image": [
+                {"size": "small", "#text": "https://img/s.png"}, {"size": "large", "#text": "https://img/l.png"}]}}
         else:
             body = {"scrobbles": {"@attr": {"accepted": 1, "ignored": 0}}}
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
@@ -136,6 +139,29 @@ def test_a_play_lastfm_does_not_take_is_lost(server, account, answer):
     server.errors = [answer]
     account.send_play(TRACK, 1)
     assert account.active and len(server.calls) == 1
+
+
+def test_only_an_accepted_play_counts_as_taken(server, account):
+    assert account.send_play(TRACK, 1) is True
+    server.errors = [{"scrobbles": {"@attr": {"accepted": 0, "ignored": 1}}}]
+    assert account.send_play(TRACK, 1) is False
+
+
+def test_the_profile_is_the_signed_in_users(server, account):
+    assert account.profile() == {"picture": "https://img/l.png", "plays": 1234}
+    assert server.calls[0]["sk"] == "sk"
+    account.disconnect()
+    assert account.profile() is None
+
+
+def test_it_is_told_when_plays_are_no_longer_reported(server, account):
+    told = []
+    account.on_inactive = lambda: told.append(account.active)
+    account.set_enabled(True)
+    assert told == []
+    account.set_enabled(False)
+    account.disconnect()
+    assert told == [False, False]
 
 
 def test_a_play_is_lost_when_lastfm_cannot_be_reached(account, monkeypatch):

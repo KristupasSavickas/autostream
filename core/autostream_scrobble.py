@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 from autostream_lastfm import LastFm, Track
+from autostream_state import ScrobbleView
 
 MIN_LENGTH_SECONDS = 30.0
 MAX_NEEDED_SECONDS = 240.0
@@ -27,7 +28,8 @@ class _Play:
     started_at: float
     heard_from: float
     speed: float
-    scrobbled: bool = False
+    sent: bool = False
+    state: str = ""
 
     @property
     def ends_at(self) -> Optional[float]:
@@ -47,17 +49,26 @@ class _Play:
 
 
 class Scrobbler:
-    def __init__(self, lastfm: LastFm, submit: Callable) -> None:
-        """*submit(key, function, *arguments)* runs a function in the background."""
+    def __init__(self, lastfm: LastFm, submit: Callable, publish: Callable) -> None:
+        """*submit(key, function, *arguments)* runs a function in the background.
+        *publish(input_index, view)* shows a play and returns the change to deliver."""
         self._lastfm = lastfm
         self._submit = submit
+        self._publish = publish
         self._lock = threading.Lock()
         self._plays: dict[int, _Play] = {}
+        lastfm.on_inactive = self.reset_all
 
-    def reset(self, input_index: int) -> None:
-        """The input starts afresh: nothing heard before counts."""
+    def reset(self, input_index: int):
+        """The input starts afresh: nothing heard before counts. Returns the
+        change for the caller to deliver."""
         with self._lock:
             self._plays.pop(input_index, None)
+            return self._publish(input_index, None)
+
+    def reset_all(self) -> None:
+        for input_index in list(self._plays):
+            self.reset(input_index).notify()
 
     def on_match(
         self, input_index: int, result, *, sample_start: float, now: float, audible_from: float,
@@ -73,15 +84,30 @@ class Scrobbler:
 
         with self._lock:
             play = self._plays.get(input_index)
-            if play is None or not self._continues(play, result, started_at):
+            new = play is None or not self._continues(play, result, started_at)
+            if new:
                 play = self._start(input_index, result, started_at, audible_from, speed)
-            elif not play.scrobbled and play.due_at is not None and now >= play.due_at:
-                play.scrobbled = True
-                self._submit("lastfm-play", self._lastfm.send_play, play.track, play.heard_from)
-            if play.scrobbled or play.due_at is None:
-                return None
-            # Never sooner than a whole new sample: the same sound would only repeat itself.
-            return max(play.due_at, now + (now - sample_start)) - now
+            due = not (new or play.sent) and play.due_at is not None and now >= play.due_at
+            play.sent |= due
+        if new:
+            self._show(input_index)
+            self._submit("lastfm-now-playing", self._lastfm.send_now_playing, play.track)
+        elif due:
+            self._submit("lastfm-play", self._send_play, input_index, play)
+        if play.sent or play.due_at is None:
+            return None
+        # Never sooner than a whole new sample: the same sound would only repeat itself.
+        return max(play.due_at, now + (now - sample_start)) - now
+
+    def _send_play(self, input_index: int, play: _Play) -> None:
+        play.state = "scrobbled" if self._lastfm.send_play(play.track, play.heard_from) else "failed"
+        self._show(input_index)
+
+    def _show(self, input_index: int) -> None:
+        with self._lock:
+            play = self._plays.get(input_index)
+            change = self._publish(input_index, ScrobbleView(play.state) if play else None)
+        change.notify()
 
     @staticmethod
     def _continues(play: _Play, result, started_at: float) -> bool:
@@ -92,7 +118,7 @@ class Scrobbler:
 
     def _start(self, input_index: int, result, started_at: float, audible_from: float, speed: float) -> _Play:
         previous = self._plays.get(input_index)
-        if previous is not None and not previous.scrobbled:
+        if previous is not None and not previous.sent:
             # The earlier match may have been wrong; the sound was this track's.
             audible_from = min(audible_from, previous.heard_from)
         play = _Play(
@@ -101,6 +127,6 @@ class Scrobbler:
             heard_from=max(started_at, audible_from),
             speed=speed,
         )
+        play.state = "scrobbling" if play.due_at is not None else ""
         self._plays[input_index] = play
-        self._submit("lastfm-now-playing", self._lastfm.send_now_playing, play.track)
         return play

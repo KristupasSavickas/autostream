@@ -17,7 +17,23 @@
           return null;
         }
         async function _lastfmPostAndRedraw(action, body) {
-          if (await _lastfmPost(action, body)) await _setupFetchPanelBody('lastfm');
+          if (!await _lastfmPost(action, body)) return;
+          await _setupFetchPanelBody('lastfm');
+          _initLastfmCard();
+        }
+        async function _initLastfmCard() {
+          var card = document.getElementById('lastfm-profile');
+          if (!card) return;
+          var reply = null;
+          try {
+            reply = await (await fetch('/api/lastfm/profile', {cache: 'no-store', credentials: 'same-origin'})).json();
+          } catch (e) { /* the name and the link are enough */ }
+          if (!reply || !reply.ok) return;
+          document.getElementById('lastfm-plays').textContent = reply.plays.toLocaleString() + ' scrobbles';
+          if (!reply.picture) return;
+          var picture = card.querySelector('img');
+          picture.src = reply.picture;
+          picture.hidden = false;
         }
         function lastfmSaveApplication() {
           _lastfmPostAndRedraw('application', {

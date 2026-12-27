@@ -28,10 +28,10 @@ align_tone appliance_identity artwork auth backend_events bluetooth_client
 bluetooth_facts bluetooth_presentation bluetooth_protocol commissioning config debounce dial_gpio dials eq_bands
 lastfm licensing logging mdns monitor_client nowplaying
 owntone owntone_mini peer_client peer_http peer_registry pin_pairing playback_stats player_service players protocol receivers
-runtime runtime_state scrobble session_flag settings settings_schema start_buffer_cache system_stats
+runtime runtime_state session_flag settings settings_schema start_buffer_cache system_stats
 sysutils watcher_client wifi_network wifi_signal
 """.split()
-_L2 = "align appliance_state appliances audio_monitor identification input_status live_config log_policy monitor_control output_intents output_policy playback_tracking repeat repeat_idle selfheal services session startup warnings".split()
+_L2 = "align appliance_state appliances audio_monitor identification input_status live_config log_policy monitor_control output_intents output_policy playback_tracking repeat repeat_idle scrobble selfheal services session startup warnings".split()
 
 LAYERS: dict[str, str] = {
     **{f"autostream_{n}": "L0" for n in _L0},

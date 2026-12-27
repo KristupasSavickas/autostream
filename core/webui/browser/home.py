@@ -243,7 +243,7 @@ def send_airplay_page(
     ) if show_input_detail else ""
     _now_playing_card_html = (
         '<div class="now-playing-card np-ready" id="now-playing-card">'
-        '<div class="now-playing-hdr" id="np-hdr">Ready</div>'
+        '<div class="now-playing-top"><div class="now-playing-hdr" id="np-hdr">Ready</div><div id="np-scrobble"></div></div>'
         '<div class="now-playing-body">'
         '<div class="now-playing-icon" id="np-icon"></div>'
         '<div class="now-playing-meta">'
