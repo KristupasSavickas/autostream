@@ -419,9 +419,10 @@ public:
     // Safe to call from any thread at any time.
     OutputGainState get_gain_state() const;
 
-    // Manual gain range enforced by validate_output_gain_db().
-    static constexpr float OUTPUT_GAIN_MIN_DB = -10.0f;
-    static constexpr float OUTPUT_GAIN_MAX_DB = +10.0f;
+    // Manual gain range enforced by validate_output_gain_db(): the Equaliser
+    // page's slider range (OUTPUT_EQ_DB_MIN/MAX in autostream_eq_bands.py).
+    static constexpr float OUTPUT_GAIN_MIN_DB = -12.0f;
+    static constexpr float OUTPUT_GAIN_MAX_DB = +12.0f;
 
     // Maximum attenuation the auto-trim is allowed to accumulate.
     static constexpr float AUTO_TRIM_FLOOR_DB = -10.0f;

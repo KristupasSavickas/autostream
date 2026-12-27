@@ -94,12 +94,14 @@ inline std::string validate_test_noise_dbfs(float level_dbfs)
     return "";
 }
 
-// The output gain, narrower than the per-input gain: [-10, +10] dB.
+// The output gain, narrower than the per-input gain.
 inline std::string validate_output_gain_db(float gain_db)
 {
     if (!finite_in(gain_db, OutputProcessor::OUTPUT_GAIN_MIN_DB,
                    OutputProcessor::OUTPUT_GAIN_MAX_DB))
-        return "gain_db must be in the range [-10.0, +10.0]";
+        return "gain_db must be in the range ["
+            + std::to_string(static_cast<int>(OutputProcessor::OUTPUT_GAIN_MIN_DB)) + ", +"
+            + std::to_string(static_cast<int>(OutputProcessor::OUTPUT_GAIN_MAX_DB)) + "]";
     return "";
 }
 

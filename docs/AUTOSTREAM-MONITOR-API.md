@@ -741,7 +741,7 @@ Request:
 
 Validation:
 
-- `gain_db` must be in `[-10.0, +10.0]`
+- `gain_db` must be in `[-12.0, +12.0]`
 
 Behavior:
 
@@ -765,7 +765,7 @@ Success response:
 
 Typical errors:
 
-- `gain_db must be in the range [-10.0, +10.0]`
+- `gain_db must be in the range [-12, +12]`
 
 ### `set_output_auto_trim`
 
@@ -1424,7 +1424,7 @@ Top-level fields:
   - `0.0` means no clipping
 - `output_gain_db`
   - currently configured manual output gain
-  - range `[-10.0, +10.0]`; default `0.0`
+  - range `[-12.0, +12.0]`; default `0.0`
 - `output_auto_trim_enabled`
   - whether auto-trim is currently active
 - `output_auto_trim_db`
