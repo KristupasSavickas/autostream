@@ -106,8 +106,7 @@
 }
 
 /* Logo: show light logo by default; swap to dark logo in dark theme.
-   Three-part selectors (specificity 0,3,0) beat any two-part rule such as
-   .airplay-brand .banner-logo (0,2,0), preventing it from overriding display:none. */
+   Three-part selectors, so that no simpler rule can override display:none. */
 .banner-logo-wrap .banner-logo.banner-logo-dark { display: none; }
 [data-theme="dark"] .banner-logo-wrap .banner-logo.banner-logo-light { display: none; }
 [data-theme="dark"] .banner-logo-wrap .banner-logo.banner-logo-dark { display: block; }
@@ -631,48 +630,36 @@ button[type=submit]:active {
   margin: 0;
 }
 
-.airplay-masthead {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.9rem;
-  margin-bottom: 1rem;
-}
-
-.airplay-brand {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.airplay-brand .banner-logo-wrap {
-  margin-bottom: 0;
-  text-align: left;
-}
-
-.airplay-brand .banner-logo {
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  display: block;
-  margin: 0;
-}
-
 .airplay-top-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 0.6rem;
   margin-bottom: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-card);
+  border-radius: 12px;
 }
 
 .airplay-top-controls .status-pill {
   flex: 0 0 auto;
 }
 
-/* The appliance selector must stay right-anchored even when it is the row's
-   only in-flow flex item (repeat pill omitted server-side, or hidden at
-   runtime): justify-content: space-between places a lone item at main-start.
-   Covers both selector roots -- the interactive div.appliance-selector and
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.brand svg {
+  height: 1.75rem;
+}
+
+/* The appliance selector stays at the right, whether or not the repeat pill
+   is shown. Covers both selector roots -- the interactive div.appliance-selector and
    the display-only span.appliance-selector-btn fallback. */
 .airplay-top-controls > .appliance-selector,
 .airplay-top-controls > .appliance-selector-btn {
@@ -1110,12 +1097,6 @@ code {
   button[type=submit] { width: auto; }
 }
 
-@media (max-width: 520px) {
-  .airplay-masthead {
-    align-items: center;
-  }
-}
-
 #a2hs-prompt {
   position: fixed;
   left: 0;
@@ -1455,8 +1436,5 @@ body.has-bottom-nav .container {
 @media (min-width: 800px) {
   .side-nav {
     --side-status-height: 120px;
-  }
-  .side-nav .banner-logo-wrap {
-    max-width: 24rem;
   }
 }
