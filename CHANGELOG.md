@@ -7,6 +7,8 @@ Not part of an official release.
 - added: a mono input, such as a headset adapter's microphone, plays on both sides.
 - fixed: on an iPhone Duo the status bar no longer covers the page. While it is at the right edge,
   the navigation is a sidebar below it.
+- fixed: an output gain beyond 10 dB either way, which the Equaliser page allows, no longer stops all
+  playback after a restart.
 
 ## Version 0.8.0 - 2026-12-13
 
