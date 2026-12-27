@@ -1,0 +1,17 @@
+[Unit]
+Description=Autostream AirPlay receiver now-playing watcher
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=autostream
+Group=autostream
+Nice=10
+RuntimeDirectory=autostream-receivers
+# pyatv lives in its own environment, see receivers/requirements.txt.
+ExecStart=/opt/autostream-receivers/venv/bin/python /opt/autostream-receivers/receiver_watch.py /run/autostream-receivers
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

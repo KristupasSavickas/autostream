@@ -397,6 +397,35 @@ button[type=submit] {
   opacity: .7;
 }
 
+.output-card-elsewhere {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+.output-card-elsewhere[hidden] {
+  display: none;
+}
+.output-card-elsewhere img {
+  width: 3rem;
+  height: 3rem;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.output-card-elsewhere > div {
+  flex: 1;
+  min-width: 0;
+}
+.output-card-elsewhere-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+.output-card-elsewhere-artist {
+  font-size: 0.82rem;
+  color: var(--color-text-dim);
+}
+
 .output-card-in-use {
   border-color: var(--color-border-card);
   background: var(--color-surface-raised);

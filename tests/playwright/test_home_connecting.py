@@ -195,3 +195,26 @@ class TestPausedCard:
         expect(page.locator("#output_state_tv")).to_have_text("Paused")
         _push(PLAYING)
         expect(page.locator("#output_state_tv")).to_have_text("On")
+
+
+@_requires_browser
+class TestAnotherSourceCard:
+    TOLD = {"state": "playing", "title": "Song", "artist": "Artist", "album": "Album", "app": "App", "artwork": "",
+            "position_seconds": 60, "position_at": 0.0, "length_seconds": 200}
+
+    def test_it_says_what_plays_instead_of_offline_and_the_switch_stays_disabled(self, page: "Page", open_card):
+        open_card({**OFFLINE_OUTSIDE_SESSION, "elsewhere": self.TOLD}, _IDLE)
+        expect(page.locator("#output_label_tv")).to_be_hidden()
+        expect(page.locator("#output_state_tv")).to_have_text("Playing via App")
+        expect(page.locator("#output_card_tv .output-card-elsewhere-title")).to_have_text("Song")
+        expect(page.locator("#output_card_tv .output-card-elsewhere-artist")).to_have_text("Artist")
+        expect(page.locator("#output_card_tv .output-card-elsewhere img")).to_be_hidden()
+        expect(page.locator("#output_card_tv .track-progress")).to_have_text("1:003:20")
+        expect(page.locator("#output_enabled_tv")).to_be_disabled()
+
+    def test_it_reads_offline_again_once_nothing_plays(self, page: "Page", open_card):
+        open_card({**OFFLINE_OUTSIDE_SESSION, "elsewhere": {**self.TOLD, "state": "paused"}}, _IDLE)
+        expect(page.locator("#output_state_tv")).to_have_text("Paused")
+        _push({**OFFLINE_OUTSIDE_SESSION, "elsewhere": None}, _IDLE)
+        expect(page.locator("#output_label_tv")).to_have_text("(offline)")
+        expect(page.locator("#output_card_tv .output-card-elsewhere")).to_be_hidden()

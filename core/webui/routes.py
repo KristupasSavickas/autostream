@@ -908,6 +908,17 @@ register(
 
 register(
     Route(
+        path="/api/receivers/cover",
+        methods=("GET",),
+        handler="webui.browser.api_receivers.send_cover",
+        auth=AuthRequirement.FULL,
+        kind="api",
+        allow_unconfigured=False,
+    )
+)
+
+register(
+    Route(
         path="/api/lastfm/application",
         methods=("POST",),
         handler="webui.browser.api_lastfm.send_application_json",

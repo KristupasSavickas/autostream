@@ -4,6 +4,7 @@
 import { speakerRows, masterVolume, startFailure } from '../../shared/state_view.js';
 import { START_FAILURE, REFUSAL, CHIP, AUTO_START_PILL } from '../../shared/texts.js';
 import { submit } from './home_intents.js';
+import { buildProgress, drawProgress } from './home_progress.js';
 
 const EMPTY_TOLERANCE_MS = 6000;
 const HANDLED_MS = 15000;
@@ -185,11 +186,37 @@ function build(id) {
   sl.addEventListener('input', () => { held.add(id); label(id, sl.value); });
   sl.addEventListener('change', () => { held.delete(id); send(id, true, clamp(sl.value)); });
   wrap.append(hdr, sl);
-  card.append(head, wrap);
+  const other = Object.assign(mk('div', 'output-card-elsewhere'), { hidden: true });
+  const cover = Object.assign(mk('img'), { alt: '' });
+  cover.addEventListener('error', () => { cover.hidden = true; });
+  const words = mk('div');
+  words.append(mk('div', 'output-card-elsewhere-title'), mk('div', 'output-card-elsewhere-artist'), buildProgress());
+  other.append(cover, words);
+  card.append(head, other, wrap);
   return card;
 }
 
-function paint(card, r) {
+function progress(told) {
+  if (told.position_seconds === null || !told.length_seconds) return null;
+  return { position: told.position_seconds, at: told.state === 'playing' && told.position_at, length: told.length_seconds };
+}
+
+// What another source plays on the speaker (Elsewhere in core/autostream_receivers.py), or null.
+function paintElsewhere(card, told) {
+  const row = card.querySelector('.output-card-elsewhere');
+  row.hidden = !told || !told.title;
+  if (row.hidden) return;
+  row.querySelector('.output-card-elsewhere-title').textContent = told.title;
+  row.querySelector('.output-card-elsewhere-artist').textContent = told.artist;
+  drawProgress(row.querySelector('.track-progress'), progress(told));
+  const cover = row.querySelector('img');
+  if (cover.dataset.name === told.artwork) return;
+  cover.dataset.name = told.artwork;
+  cover.hidden = !told.artwork;
+  if (told.artwork) cover.src = '/api/receivers/cover?name=' + encodeURIComponent(told.artwork);
+}
+
+function paint(card, r, told) {
   const { pending } = ctx;
   const id = r.id;
   names[id] = r.name;
@@ -198,9 +225,8 @@ function paint(card, r) {
   const connecting = r.connecting && on;
   // Switched off here while the speaker is still ending its session
   const stopping = r.stopping && !on;
-  const offline = r.offline;
   card.className = 'output-card ' + (r.inUseBy ? 'output-card-in-use' : on ? 'output-card-on' : 'output-card-off')
-    + (connecting || stopping ? ' output-card-connecting' : '') + (offline ? ' output-card-offline' : '');
+    + (connecting || stopping ? ' output-card-connecting' : '') + (r.offline ? ' output-card-offline' : '');
   card.setAttribute('data-auto-start', r.autoStart ? '1' : '0');
   card.setAttribute('data-remote-in-use', r.inUseBy ? '1' : '0');
   card.setAttribute('data-remote-owner', r.inUseBy);
@@ -208,7 +234,7 @@ function paint(card, r) {
   const nm = card.querySelector('.output-card-name');
   nm.firstChild.data = r.name;
   const lab = $('output_label_' + id);
-  lab.textContent = connecting ? CHIP.connecting : stopping ? CHIP.stopping : offline ? CHIP.offline : '';
+  lab.textContent = connecting ? CHIP.connecting : stopping ? CHIP.stopping : r.offline && !told ? CHIP.offline : '';
   lab.hidden = !lab.textContent;
   card.querySelector('.output-card-default').style.display = r.autoStart ? '' : 'none';
   const chip = $('output_state_' + id);
@@ -216,12 +242,18 @@ function paint(card, r) {
   const muted = r.muted && on;
   chip.className = 'output-state-chip ' + (r.inUseBy ? 'in-use' : paused ? 'paused' : muted ? 'muted' : on ? 'on' : 'off');
   chip.textContent = r.inUseBy ? CHIP.inUse(r.inUseBy) : paused ? CHIP.paused : muted ? CHIP.muted : on ? CHIP.on : CHIP.off;
+  if (told) {
+    const paused = told.state === 'paused';
+    chip.className = 'output-state-chip ' + (paused ? 'paused' : 'in-use');
+    chip.textContent = paused ? CHIP.paused : CHIP.elsewhere(told.app);
+  }
+  paintElsewhere(card, told);
   const cb = $('output_enabled_' + id);
   cb.checked = on;
   cb.disabled = r.disabled;
   $('output_slider_wrap_' + id).hidden = !on;
   const sl = $('vol_slider_' + id);
-  sl.disabled = offline;
+  sl.disabled = r.offline;
   if (!held.has(id) && !drag) { sl.value = String(vol); label(id, vol); }
 }
 
@@ -261,11 +293,12 @@ export function drawSpeakers(view) {
     if (left > 0) { setTimeout(ctx.redraw, left + 50); return; }
   } else if (rows.length) emptySince = null;
   const cards = new Map(Array.from(list.children).map((c) => [c.getAttribute('data-output-id'), c]));
+  const elsewhere = new Map(p.outputs.units.map((u) => [u.id, u.elsewhere]));
   rows.forEach((r, i) => {
     const card = cards.get(r.id) || build(r.id);
     cards.delete(r.id);
     if (list.children[i] !== card) list.insertBefore(card, list.children[i] || null);
-    paint(card, r);
+    paint(card, r, r.on || r.inUseBy ? null : elsewhere.get(r.id));
   });
   for (const c of cards.values()) c.remove();
   const ph = $('outputs-placeholder');

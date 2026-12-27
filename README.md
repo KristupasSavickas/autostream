@@ -1,6 +1,6 @@
 # autostream
 
-> This is a modified, unofficial fork of [autostream by Lo-tech Systems](https://github.com/lo-tech-systems/autostream). It adds [Last.fm scrobbling](docs/SETUP-LASTFM.md). See [CHANGELOG.md](CHANGELOG.md) for what was changed.
+> This is a modified, unofficial fork of [autostream by Lo-tech Systems](https://github.com/lo-tech-systems/autostream). It adds [Last.fm scrobbling](docs/SETUP-LASTFM.md) and shows [what AirPlay receivers play from other sources](docs/RECEIVERS.md). See [CHANGELOG.md](CHANGELOG.md) for what was changed.
 
 **Stream turntables and CD players to HomePods, Apple TV, and AirPlay speakers automatically.**
 

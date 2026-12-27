@@ -48,6 +48,7 @@ export const CHIP = {
   paused: 'Paused',
   muted: 'Muted',
   inUse: (by) => 'In Use by ' + (by || 'another appliance'),
+  elsewhere: (app) => (app ? 'Playing via ' + app : 'Playing'),
   autoStart: 'Auto-Start',
   connecting: ' (Connecting)',
   stopping: ' (Stopping)',

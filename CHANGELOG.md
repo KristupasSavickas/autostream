@@ -12,6 +12,8 @@ Not part of an official release.
 - added: Last.fm scrobbling of identified tracks, with a sign-in card in Setup.
 - added: the receiver and the Home page show an identified track's real length and position, and
   autostream checks again just after the track should have ended. Without a known length nothing changes.
+- added: the Home page shows what an AirPlay receiver plays from another source. Needs a separate service,
+  see docs/RECEIVERS.md.
 - changed: an identified track also carries its album, its length and the position it was heard at.
   This needs the fork's vibra-mini; with the official one, plays are timed without them and the length is not shown.
 
