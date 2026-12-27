@@ -666,13 +666,15 @@ public:
     // Automatically selects the highest available capture rate <= 48000 Hz.
     // Requests SND_PCM_FORMAT_S32_LE first; falls back to SND_PCM_FORMAT_S16_LE
     // if the device rejects 32-bit. captured_as_s32() reports which one won.
+    // A device that has no stereo capture is opened in mono, and read() puts
+    // its one channel on both sides.
     // Returns true on success; logs and returns false on any ALSA error.
-    bool open(const std::string& hw_device, int channels = 2);
+    bool open(const std::string& hw_device);
 
     // Close the device and release the ALSA handle.
     void close();
 
-    // Read up to n_frames frames into buf (interleaved int32, n_frames * channels
+    // Read up to n_frames frames into buf (interleaved stereo int32, n_frames * 2
     // values), always in the monitor's common 32-bit internal representation:
     // samples occupy the full 32-bit dynamic range (matches what libsamplerate's
     // src_int_to_float_array/src_float_to_int_array assume, i.e. AV_SAMPLE_FMT_S32-
@@ -731,7 +733,7 @@ private:
     snd_pcm_t* _pcm           = nullptr;
     int        _period_frames = 0;
     int        _actual_rate   = 0;
-    int        _channels      = 2;
+    bool       _mono          = false;
     bool       _captured_s32  = false;
     bool       _timer_driven  = false;
 

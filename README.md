@@ -68,6 +68,7 @@ autostream 0.7 is the first release of the dial, including the full-size touchsc
 * **USB audio input**, for example:
   * USB turntable (e.g. Audio-Technica AT-LP60XUSBGM)
   * USB ADC for line-level or phono input (e.g. Behringer U-PHONE UFO202)
+  * USB headset adapter with a microphone input, in mono (e.g. Apple USB-C to 3.5 mm)
   * Optical audio adapter for CD players (e.g. Cubilux USB C Optical Audio Capture Adapter)
 * **AirPlay or AirPlay 2 speakers** on the same network
 
