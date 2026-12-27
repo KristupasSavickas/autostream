@@ -62,7 +62,8 @@ export function nowPlaying(p, prefs = {}) {
     subtitle = t.artist || '';
     artUrl = /^https?:\/\//.test(t.artwork_url || '') ? t.artwork_url : '';
   } else if (t.enabled) {
-    const word = t.state === 'waiting_for_audio' || t.state === 'analysing' ? t.status_text || IDENTIFYING : TRACK_WORDS[t.state] || IDENTIFYING;
+    const waiting = !active && t.state === 'waiting_for_audio' && t.status_text;
+    const word = waiting || TRACK_WORDS[t.state] || IDENTIFYING;
     title = (type ? INPUT_TYPE_LABELS[type] : PREFIX_WORD[kind]) + ' \u2013 ' + word;
   } else {
     title = (lv.label || 'Input ' + n) + ' \u00b7 ' + (type ? INPUT_TYPE_LABELS[type] : TYPE_WORD[kind]);

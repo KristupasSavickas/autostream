@@ -34,7 +34,8 @@ is analysed or sent anywhere.
 
 Once a track change is detected, autostream ignores audio for this many seconds before starting
 analysis (0-30s). Higher values help avoid an unnecessary online check on the transient at the
-very start of a track, and help first-time identification succeed.
+very start of a track, but a new record takes that much longer to appear. The default is 0: the
+first try is with the first 5 seconds, then with a longer sample every 3 seconds.
 
 ## Re-identify period
 

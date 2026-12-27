@@ -25,6 +25,8 @@ from autostream_config import (
     INPUT_TYPE_DEFAULT,
     HISS_STRENGTH_DEFAULT,
     START_AFTER_MS_DEFAULT,
+    TRACK_ID_EARLY_RETRY_SECONDS,
+    TRACK_ID_MIN_SNAPSHOT_SECONDS,
     input_type_label,
     normalize_input_type,
 )
@@ -172,6 +174,7 @@ class AudioMonitor:
         self._ti_inflight_token: Optional[object] = None  # unique per worker
         self._ti_next_attempt: float = 0.0
         self._ti_next_attempt_reason: str = ""
+        self._ti_heard_from: float = 0.0  # what a sample may reach back to
         self._ti_last_attempt: float = 0.0
         self._ti_last_identified_at: float = 0.0
         with self._ti_locked():
@@ -382,7 +385,6 @@ class AudioMonitor:
         if svc is None:
             return
         from track_id.models import waiting_snapshot
-        delay = svc.analysis_lead_in_seconds + svc.snapshot_seconds
         now = time.time()
         # Under the state lock so a worker keeping a held track after a failed
         # re-check (which re-checks the generation under the same lock) cannot
@@ -390,12 +392,10 @@ class AudioMonitor:
         with self._ti_locked():
             self._ti_generation += 1  # invalidate stale in-flight worker results
             self._set_ti_snapshot(waiting_snapshot(input_index=self.input_index))
-            self._schedule_track_id_after(now, delay, "track_change")
+            delay = self._schedule_first_look(svc, now, "track_change")
         logging.info(
-            "track_id[%d]: possible track change seq=%d; analysis scheduled in %ds"
-            " (lead-in=%ds window=%ds)",
-            self.input_index, new_seq, delay,
-            svc.analysis_lead_in_seconds, svc.snapshot_seconds,
+            "track_id[%d]: possible track change seq=%d; analysis scheduled in %ds (lead-in=%ds)",
+            self.input_index, new_seq, delay, svc.analysis_lead_in_seconds,
         )
         self._publish_interstitial_nowplaying()
 
@@ -562,11 +562,10 @@ class AudioMonitor:
             self._forget_scrobble_play()
             if runtime._track_id_service is not None:
                 svc = runtime._track_id_service
-                delay = svc.analysis_lead_in_seconds + svc.snapshot_seconds
-                self._schedule_track_id_after(time.time(), delay, "initial")
+                delay = self._schedule_first_look(svc, time.time(), "initial")
                 logging.debug(
-                    "track_id[%d]: initial attempt scheduled in %.0fs (lead-in=%.0fs window=%.0fs).",
-                    self.input_index, delay, svc.analysis_lead_in_seconds, svc.snapshot_seconds,
+                    "track_id[%d]: initial attempt scheduled in %.0fs (lead-in=%.0fs).",
+                    self.input_index, delay, svc.analysis_lead_in_seconds,
                 )
                 from track_id.models import waiting_snapshot
                 self._set_ti_snapshot(waiting_snapshot(
@@ -682,13 +681,10 @@ class AudioMonitor:
         self._forget_scrobble_play()
         if runtime._track_id_service is not None:
             svc = runtime._track_id_service
-            delay = svc.analysis_lead_in_seconds + svc.snapshot_seconds
-            self._schedule_track_id_after(time.time(), delay, reason)
+            delay = self._schedule_first_look(svc, time.time(), reason)
             logging.debug(
-                "track_id[%d]: %s attempt scheduled in %.0fs (lead-in=%.0fs "
-                "window=%.0fs).",
-                self.input_index, reason, delay,
-                svc.analysis_lead_in_seconds, svc.snapshot_seconds,
+                "track_id[%d]: %s attempt scheduled in %.0fs (lead-in=%.0fs).",
+                self.input_index, reason, delay, svc.analysis_lead_in_seconds,
             )
             from track_id.models import waiting_snapshot
             self._set_ti_snapshot(waiting_snapshot(
@@ -866,8 +862,7 @@ class AudioMonitor:
                 # track-ID setting mid-replay would park the schedule at 0.0
                 # with nothing left to un-park it until replay ends.
                 if self.is_capturing or self._replay_origin:
-                    delay = service.analysis_lead_in_seconds + service.snapshot_seconds
-                    self._schedule_track_id_after(time.time(), delay, "initial")
+                    self._schedule_first_look(service, time.time(), "initial")
                 else:
                     self._ti_next_attempt = 0.0
                     self._ti_next_attempt_reason = ""
@@ -900,6 +895,14 @@ class AudioMonitor:
     def _schedule_track_id_after(self, now: float, delay: float, reason: str) -> None:
         """Set the next attempt deadline to `now + delay`."""
         self._schedule_track_id_attempt(now + delay, reason)
+
+    def _schedule_first_look(self, svc, now: float, reason: str) -> float:
+        """Look at sound that starts now as soon as the shortest usable sample
+        of it fits, past the lead-in. Returns the seconds until then."""
+        self._ti_heard_from = now + svc.analysis_lead_in_seconds
+        delay = svc.analysis_lead_in_seconds + TRACK_ID_MIN_SNAPSHOT_SECONDS
+        self._schedule_track_id_after(now, delay, reason)
+        return delay
 
     def maybe_trigger_track_identification(
         self, client: "monitor_client.MonitorClient", now: float, replay_origin: bool = False,
@@ -934,8 +937,7 @@ class AudioMonitor:
         if self._ti_inflight:
             return
         if self._ti_next_attempt == 0.0:
-            delay = svc.analysis_lead_in_seconds + svc.snapshot_seconds
-            self._schedule_track_id_after(now, delay, "initial")
+            delay = self._schedule_first_look(svc, now, "initial")
             logging.debug(
                 "track_id[%d]: self-heal: schedule was parked at 0.0 while "
                 "actively sourcing; initial attempt scheduled in %.0fs.",
@@ -961,7 +963,8 @@ class AudioMonitor:
         # detected by the recheck below.
         dispatch_gen = self._ti_generation
 
-        snapshot = client.get_id_snapshot(self.input_index, max_seconds=svc.snapshot_seconds)
+        seconds = min(svc.snapshot_seconds, max(TRACK_ID_MIN_SNAPSHOT_SECONDS, int(now - self._ti_heard_from)))
+        snapshot = client.get_id_snapshot(self.input_index, max_seconds=seconds)
 
         # _ti_state_lock makes the post-snapshot recheck and all state mutations
         # atomic with respect to _apply_track_id_service(), which also holds this
@@ -992,7 +995,7 @@ class AudioMonitor:
             duration_s = len(pcm_bytes) / (rate * 2)
             logging.debug(
                 "track_id[%d]: snapshot returned %d bytes (%.1f s, requested=%d s).",
-                self.input_index, len(pcm_bytes), duration_s, svc.snapshot_seconds,
+                self.input_index, len(pcm_bytes), duration_s, seconds,
             )
             from track_id.service import MIN_PCM_DURATION_SECONDS
             if duration_s < MIN_PCM_DURATION_SECONDS:
@@ -1112,7 +1115,7 @@ class AudioMonitor:
             TrackIDProviderUnreachableError,
             TrackIDRateLimitedError,
             TrackIDUpstreamRejectionError,
-            STATE_ERROR, STATE_IDENTIFIED, STATE_NOT_FOUND,
+            STATE_ANALYSING, STATE_ERROR, STATE_IDENTIFIED, STATE_NOT_FOUND,
             state_status_text,
             TrackIdentificationSnapshot,
         )
@@ -1144,10 +1147,12 @@ class AudioMonitor:
                 window = now - sample_start
                 clock = _track_clock(result, time.monotonic() - window)
                 looks = [svc.refresh_seconds + jitter, self._scrobble_match(svc, result, sample_start, now)]
+                ends_in = max(0.0, clock.ends_at - time.monotonic()) if clock else None
                 if clock is not None:
-                    # Once a whole sample of the next track fits.
-                    looks.append(clock.ends_at + window - time.monotonic())
+                    looks.append(ends_in + TRACK_ID_MIN_SNAPSHOT_SECONDS)
                 delay = max(1.0, min(look for look in looks if look is not None))
+                if clock is not None and delay == looks[-1]:
+                    self._ti_heard_from = now + ends_in  # only the next track
                 self._schedule_track_id_after(now, delay, "match")
                 logging.debug(
                     "track_id[%d]: identified; refresh scheduled in %.0fs (base=%.0fs jitter=%+.0fs).",
@@ -1225,19 +1230,20 @@ class AudioMonitor:
                             next_attempt_reason=self._ti_next_attempt_reason,
                         ))
             else:
-                self._schedule_track_id_after(now, svc.retry_seconds, "no_match")
-                logging.debug(
-                    "track_id[%d]: no match; retry scheduled in %.0fs.",
-                    self.input_index, svc.retry_seconds,
-                )
+                # Not an unknown track until a full sample says so.
+                early = held is None and len(pcm16_mono) < svc.snapshot_seconds * sample_rate * 2
+                state = STATE_ANALYSING if early else STATE_NOT_FOUND
+                delay = TRACK_ID_EARLY_RETRY_SECONDS if early else svc.retry_seconds
+                self._schedule_track_id_after(now, delay, "no_match")
+                logging.debug("track_id[%d]: no match; retry scheduled in %.0fs.", self.input_index, delay)
                 if held is not None:
                     self._keep_held_track(held, my_gen, worker_token, now)
                 else:
                     with self._ti_locked():
                         self._set_ti_snapshot(TrackIdentificationSnapshot(
                             enabled=True,
-                            state=STATE_NOT_FOUND,
-                            status_text=state_status_text(STATE_NOT_FOUND),
+                            state=state,
+                            status_text=state_status_text(state),
                             input_index=self.input_index,
                             provider=svc.provider_id,
                             updated_at=now,

@@ -842,9 +842,9 @@ Track identification uses Shazam recognition via the `vibra-mini` daemon. It is 
 
 #### Track identification stays "waiting"/"analysing" or never shows a result
 
-The Home screen shows **Waiting for audio** when the feature is enabled but no audio is currently playing. This is normal - identification only runs while a source is active (including a repeat/replay session, not just a live input). Once a source is active it moves to **Analysing** while a sample is being checked.
+The Home screen shows **Waiting for audio** when the feature is enabled but no audio is currently playing. This is normal - identification only runs while a source is active (including a repeat/replay session, not just a live input). Once a source is active it shows **Identifying Track** until there is a match, or until a full sample gives none.
 
-After playback starts, the first analysis is scheduled roughly 10 seconds in by default (see `analysis_lead_in_seconds` below). If the state stays on "Waiting for audio" or "Analysing" for longer than a minute:
+After playback starts, the first analysis is about 5 seconds in, with the 5 seconds heard so far. Until a full sample fits (`snapshot_seconds` below), it is tried again every 3 seconds with a longer one. If the state stays on "Identifying Track" for longer than a minute:
 
 1. Open **Setup → Track Identification** and confirm the toggle is **on**.
 2. Check that the `vibra-mini` daemon is running:
@@ -902,8 +902,8 @@ The following fields under `track_identification` in `/etc/autostream/autostream
 
 | Field | Default | Range | Effect |
 |---|---|---|---|
-| `analysis_lead_in_seconds` | 10 | 0-30 | Seconds of playback to skip before the first analysis window |
-| `snapshot_seconds` | 15 | 5-20 | Duration of audio sent to Shazam |
+| `analysis_lead_in_seconds` | 0 | 0-30 | Seconds of playback to skip before the first analysis window |
+| `snapshot_seconds` | 15 | 5-20 | Longest sample sent to Shazam |
 | `retry_seconds` | 5 | 5-60 | Delay between no-match retries |
 | `refresh_seconds` | 300 | 60-900 | Base interval for periodic refresh after a match |
 | `track_change_silence_seconds` | 1.25 | 0.5-5.0 | Minimum gap to trigger a track-change event |
