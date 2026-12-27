@@ -1324,3 +1324,47 @@ body.has-bottom-nav .container {
     box-shadow: none;
   }
 }
+
+/* ── iPhone Duo, opened from the Home Screen, while its status bar is at the
+   right edge (nav_relayout.js sets side-nav): the navigation goes below the
+   status bar and the page keeps clear of both. Folded, the Dynamic Island
+   makes the status bar taller. ── */
+.side-nav {
+  --side-nav-width: env(safe-area-inset-right);
+  --side-status-height: 240px;
+}
+.side-nav body.has-bottom-nav,
+.side-nav .modal-overlay {
+  padding-right: var(--side-nav-width) !important;
+}
+.side-nav body.has-bottom-nav .container {
+  padding-bottom: 1.5rem;
+}
+.side-nav #red-banner {
+  right: var(--side-nav-width) !important;
+}
+.side-nav .bottom-nav {
+  top: 0;
+  left: auto;
+  box-sizing: border-box;
+  width: var(--side-nav-width);
+  flex-direction: column;
+  padding-top: var(--side-status-height);
+  padding-right: 12px;
+  border-top: 0;
+  border-left: 1px solid var(--color-border-nav);
+}
+.side-nav .nav-tab {
+  padding: 0;
+}
+.side-nav .nav-tab-active {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+@media (min-width: 800px) {
+  .side-nav {
+    --side-status-height: 120px;
+  }
+  .side-nav .banner-logo-wrap {
+    max-width: 24rem;
+  }
+}
