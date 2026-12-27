@@ -56,6 +56,12 @@ _PIN_ICON = (
     '<path d="M12 13.5V21"/></svg>'
 )
 
+_HEART_ICON = (
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"'
+    ' stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M12 20S4 15 4 9a4.2 4.2 0 0 1 8-2 4.2 4.2 0 0 1 8 2c0 6-8 11-8 11z"/></svg>'
+)
+
 _AUTO_START_MODAL = """
 <div id="autoStartModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="autoStartModalTitle">
   <div class="panel modal-panel">
@@ -250,6 +256,8 @@ def send_airplay_page(
         '<div class="now-playing-name" id="np-name"></div>'
         '<div class="now-playing-signal" id="np-signal"></div>'
         '</div>'
+        '<button id="np-love" class="icon-btn" type="button" aria-label="Love on Last.fm" hidden>'
+        f'{_HEART_ICON}</button>'
         f'<div class="np-level" id="np-level">{_vu_meter_html}</div>'
         '</div>'
         f'{_np_vol_html}'

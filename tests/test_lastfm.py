@@ -25,6 +25,7 @@ class FakeServer(HTTPServer):
         super().__init__(("127.0.0.1", 0), FakeHandler)
         self.calls = []
         self.errors = []
+        self.recent = []
 
 
 class FakeHandler(BaseHTTPRequestHandler):
@@ -47,6 +48,8 @@ class FakeHandler(BaseHTTPRequestHandler):
         elif params["method"] == "user.getInfo":
             body = {"user": {"playcount": "1234", "image": [
                 {"size": "small", "#text": "https://img/s.png"}, {"size": "large", "#text": "https://img/l.png"}]}}
+        elif params["method"] == "user.getRecentTracks":
+            body = {"recenttracks": {"track": self.server.recent}}
         else:
             body = {"scrobbles": {"@attr": {"accepted": 1, "ignored": 0}}}
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
@@ -145,6 +148,22 @@ def test_only_an_accepted_play_counts_as_taken(server, account):
     assert account.send_play(TRACK, 1) is True
     server.errors = [{"scrobbles": {"@attr": {"accepted": 0, "ignored": 1}}}]
     assert account.send_play(TRACK, 1) is False
+
+
+@pytest.mark.parametrize("loved, playing, listed, expected", [
+    ("1", True, True, True), ("0", True, True, False), ("1", False, True, False), ("1", True, False, True)])
+def test_the_playing_track_is_recognised_as_loved(server, account, loved, playing, listed, expected):
+    entry = {"name": "Corrected", "loved": loved, **({"@attr": {"nowplaying": "true"}} if playing else {})}
+    server.recent = [entry] if listed else entry
+    assert account.is_playing_loved() is expected
+    assert server.calls[0]["user"] == "listener"
+
+
+def test_loving_and_taking_it_back(server, account):
+    assert account.send_love(TRACK, True) and account.send_love(TRACK, False)
+    assert [c["method"] for c in server.calls] == ["track.love", "track.unlove"]
+    server.errors = [{"error": 11, "message": "Service Offline"}]
+    assert not account.send_love(TRACK, True)
 
 
 def test_the_profile_is_the_signed_in_users(server, account):

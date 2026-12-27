@@ -11,6 +11,7 @@ Not part of an official release.
   playback after a restart.
 - added: Last.fm scrobbling of identified tracks, with a sign-in card in Setup.
 - added: the Last.fm card shows your profile, and the Home page whether a track has been scrobbled.
+- added: a heart on the Now Playing card loves the track on Last.fm.
 - added: the receiver and the Home page show an identified track's real length and position, and
   autostream checks again just after the track should have ended. Without a known length nothing changes.
 - added: the Home page shows what an AirPlay receiver plays from another source. Needs a separate service,

@@ -202,6 +202,21 @@ class LastFm:
     def send_now_playing(self, track: Track) -> None:
         self._report("track.updateNowPlaying", track.params())
 
+    def is_playing_loved(self) -> bool:
+        """Whether the user loves the track Last.fm lists as now playing. Asked
+        without its name, as Last.fm may list it under a corrected one.
+        (track.getInfo should tell, but answers nothing when asked about a user.)"""
+        reply = self._report("user.getRecentTracks", {
+            "user": self._account.get("username", ""), "limit": "1", "extended": "1"})
+        recent = reply["recenttracks"]["track"] if reply else []
+        return any("@attr" in entry and entry["loved"] == "1"
+                   for entry in (recent if isinstance(recent, list) else [recent]))
+
+    def send_love(self, track: Track, loved: bool) -> bool:
+        """Returns whether Last.fm took it."""
+        method = "track.love" if loved else "track.unlove"
+        return self._report(method, {"artist": track.artist, "track": track.title}) is not None
+
     def send_play(self, track: Track, started_at: float) -> bool:
         """Returns whether Last.fm took the play."""
         fields = {**track.params(), "timestamp": str(int(started_at))}

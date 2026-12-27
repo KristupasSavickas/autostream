@@ -89,6 +89,7 @@ class ScrobbleView:
     """An identified track's play on Last.fm."""
 
     state: str = ""                         # "scrobbling" | "scrobbled" | "failed", or "" when it will not count
+    loved: bool = False
 
 
 @dataclass(frozen=True)

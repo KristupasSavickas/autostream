@@ -14,6 +14,8 @@ import threading
 from dataclasses import dataclass
 from typing import Callable, Optional
 
+import autostream_runtime as runtime
+from autostream_intents.table import Intent, Outcome, bind
 from autostream_lastfm import LastFm, Track
 from autostream_state import ScrobbleView
 
@@ -30,6 +32,7 @@ class _Play:
     speed: float
     sent: bool = False
     state: str = ""
+    loved: Optional[bool] = None            # None: not known yet
 
     @property
     def ends_at(self) -> Optional[float]:
@@ -91,13 +94,38 @@ class Scrobbler:
             play.sent |= due
         if new:
             self._show(input_index)
-            self._submit("lastfm-now-playing", self._lastfm.send_now_playing, play.track)
+            self._submit("lastfm-now-playing", self._announce, input_index, play)
         elif due:
             self._submit("lastfm-play", self._send_play, input_index, play)
         if play.sent or play.due_at is None:
             return None
         # Never sooner than a whole new sample: the same sound would only repeat itself.
         return max(play.due_at, now + (now - sample_start)) - now
+
+    def love(self, input_index: int, loved: bool) -> bool:
+        """Love the input's track, or no longer. Shown at once, and taken back if
+        Last.fm refuses. Returns False with no track, or one still being sent."""
+        play = self._plays.get(input_index)
+        if play is None:
+            return False
+        before, play.loved = play.loved, loved
+        if not self._submit("lastfm-love", self._send_love, input_index, play, loved):
+            play.loved = before
+            return False
+        self._show(input_index)
+        return True
+
+    def _announce(self, input_index: int, play: _Play) -> None:
+        self._lastfm.send_now_playing(play.track)
+        loved = self._lastfm.is_playing_loved()
+        if play.loved is None:
+            play.loved = loved
+            self._show(input_index)
+
+    def _send_love(self, input_index: int, play: _Play, loved: bool) -> None:
+        if not self._lastfm.send_love(play.track, loved):
+            play.loved = not loved
+            self._show(input_index)
 
     def _send_play(self, input_index: int, play: _Play) -> None:
         play.state = "scrobbled" if self._lastfm.send_play(play.track, play.heard_from) else "failed"
@@ -106,7 +134,7 @@ class Scrobbler:
     def _show(self, input_index: int) -> None:
         with self._lock:
             play = self._plays.get(input_index)
-            change = self._publish(input_index, ScrobbleView(play.state) if play else None)
+            change = self._publish(input_index, ScrobbleView(play.state, bool(play.loved)) if play else None)
         change.notify()
 
     @staticmethod
@@ -130,3 +158,12 @@ class Scrobbler:
         play.state = "scrobbling" if play.due_at is not None else ""
         self._plays[input_index] = play
         return play
+
+
+def _track_love(intent: Intent, wait: float) -> Outcome:
+    scrobbler = runtime._scrobbler
+    ok = scrobbler is not None and scrobbler.love(intent.args["input"], intent.args["loved"])
+    return Outcome(ok=ok, error=None if ok else "no_track")
+
+
+bind("track.love", _track_love, owner="autostream_scrobble")

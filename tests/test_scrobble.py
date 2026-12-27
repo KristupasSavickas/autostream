@@ -5,7 +5,10 @@ from types import SimpleNamespace
 
 import pytest
 
+import autostream_runtime as runtime
+from autostream_intents import Intent, submit
 from autostream_scrobble import Scrobbler
+from autostream_state import Origin
 from track_id.models import TrackIdentificationResult
 
 START = 1_000_000.0
@@ -17,11 +20,21 @@ class FakeLastFm:
     def __init__(self):
         self.active = True
         self.takes_plays = True
+        self.takes_loves = True
+        self.loved = set()
         self.now_playing = []
         self.plays = []
 
     def send_now_playing(self, track):
         self.now_playing.append(track.title)
+
+    def is_playing_loved(self):
+        return self.now_playing[-1] in self.loved
+
+    def send_love(self, track, loved):
+        if self.takes_loves:
+            (self.loved.add if loved else self.loved.discard)(track.title)
+        return self.takes_loves
 
     def send_play(self, track, started_at):
         self.plays.append((track.title, started_at))
@@ -36,13 +49,14 @@ def lastfm():
 @pytest.fixture
 def match(lastfm):
     """Match *title* at *now*, for a track that began at *track_start*."""
-    shown = {}
+    shown, loved = {}, {}
 
     def publish(input_index, view):
         shown[input_index] = view and view.state
+        loved[input_index] = view and view.loved
         return SimpleNamespace(notify=lambda: None)
 
-    scrobbler = Scrobbler(lastfm, lambda key, send, *args: send(*args), publish)
+    scrobbler = Scrobbler(lastfm, lambda key, send, *args: send(*args) or True, publish)
 
     def _match(now, title="Song", track_start=START, length=200.0, skew=0.0, offset=True):
         sample_start = now - WINDOW
@@ -55,6 +69,7 @@ def match(lastfm):
 
     _match.scrobbler = scrobbler
     _match.shown = lambda: shown.get(1)
+    _match.loved = lambda: loved.get(1)
     return _match
 
 
@@ -180,6 +195,46 @@ def test_the_page_shows_nothing_once_lastfm_is_switched_off(match, lastfm):
     match(START + 25)
     lastfm.on_inactive()
     assert match.shown() is None
+
+
+def test_a_track_is_loved_and_that_can_be_taken_back(match, lastfm):
+    match(START + 25)
+    assert match.loved() is False
+    assert match.scrobbler.love(1, True) and match.loved() and lastfm.loved == {"Song"}
+    assert match.scrobbler.love(1, False) and not match.loved() and lastfm.loved == set()
+
+
+def test_a_track_already_loved_shows_it(match, lastfm):
+    lastfm.loved = {"Song"}
+    match(START + 25)
+    assert match.loved() is True
+
+
+def test_a_refused_love_is_taken_back(match, lastfm):
+    match(START + 25)
+    lastfm.takes_loves = False
+    match.scrobbler._submit = lambda key, send, *args: waiting.append((send, args)) or True
+    waiting = []
+    assert match.scrobbler.love(1, True) and match.loved() is True
+    send, args = waiting.pop()
+    send(*args)
+    assert match.loved() is False
+
+
+def test_love_needs_a_track_and_waits_its_turn(match):
+    assert not match.scrobbler.love(1, True)
+    match(START + 25)
+    match.scrobbler._submit = lambda *args: False
+    assert not match.scrobbler.love(1, True) and match.loved() is False
+
+
+def test_the_intent_reaches_the_scrobbler(match, lastfm, monkeypatch):
+    monkeypatch.setattr(runtime, "_scrobbler", None)
+    ask = Intent("track.love", {"input": 1, "loved": True}, Origin.USER, "webui")
+    assert submit(ask).error == "no_track"
+    monkeypatch.setattr(runtime, "_scrobbler", match.scrobbler)
+    match(START + 25)
+    assert submit(ask).ok and lastfm.loved == {"Song"}
 
 
 def test_nothing_is_asked_or_kept_while_off(match, lastfm):

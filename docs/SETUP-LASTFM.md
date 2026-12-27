@@ -28,6 +28,8 @@ The track length comes from Apple's public catalogue. When it is unknown, four m
 The Home page says **Scrobbling** while a track is on its way to counting and **Scrobbled** once Last.fm
 has taken it. **Not scrobbled** means Last.fm refused it or could not be reached; it is not sent again.
 
+The heart beside the track loves it on Last.fm, or takes that back.
+
 ## What leaves the device
 
 The artist, title, album, length and start time of each play are sent to Last.fm. The Apple Music

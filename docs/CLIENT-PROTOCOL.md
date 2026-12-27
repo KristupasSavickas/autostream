@@ -224,6 +224,7 @@ later, such as a speaker asking for a PIN, appears in the `outputs` part
 | `volume.step`, `volume.set`, `mute.set` | playback |
 | `output.eq.set`, `output.eq.reset` | playback |
 | `repeat.arm`, `repeat.transport`, `repeat.seek` | playback |
+| `track.love` | playback |
 | `dials.authorize`, `dials.revoke` | admin |
 
 Any other name is answered `unknown_intent`. The list is also in
@@ -234,6 +235,9 @@ a speaker intent, or `default_level` with a volume intent, is answered
 
 `volume.set` takes `level` from 0 to 100 and scales the selected speakers in
 proportion; a level outside that range is `invalid_level`.
+
+`track.love` takes `input` and `loved`, and marks the track identified on that input as loved on the
+connected Last.fm account, or no longer. It is refused `no_track` when there is no such track.
 
 `outputs.save_default` takes no arguments. It makes the speakers that are
 playing now the Auto-Start set, in the order of the `outputs` part, each at

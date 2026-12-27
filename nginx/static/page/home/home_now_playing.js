@@ -2,6 +2,7 @@
 // state_view.js; this only draws it.
 import { nowPlaying, activeInput, playing } from '../../shared/state_view.js';
 import { SCROBBLE } from '../../shared/texts.js';
+import { submit } from './home_intents.js';
 import { buildProgress, drawProgress } from './home_progress.js';
 
 const THRESHOLDS = [-60, -48, -36, -24, -12, -6, -3];
@@ -66,6 +67,14 @@ function progress(t) {
   return t.began_at ? { position: 0, at: t.began_at + (delayBins * BIN_MS) / 1000, length: t.length_seconds } : null;
 }
 
+function drawLove(input, scrobble) {
+  const btn = $('np-love');
+  btn.hidden = scrobble.loved === undefined;
+  btn.classList.toggle('is-set', !!scrobble.loved);
+  btn.setAttribute('aria-pressed', String(!!scrobble.loved));
+  btn.onclick = () => submit('track.love', { input, loved: !scrobble.loved }).catch(() => {});
+}
+
 export function initNowPlaying(prefs) {
   $('np-signal').after(buildProgress());
   delayBins = Math.max(1, Math.round((prefs.vu_delay_ms || 2250) / BIN_MS));
@@ -84,6 +93,7 @@ export function drawNowPlaying(p, prefs, icons) {
   const { t, scrobble } = identified(p);
   drawProgress(card.querySelector('.track-progress'), progress(t));
   $('np-scrobble').textContent = SCROBBLE[scrobble.state] || '';
+  drawLove(activeInput(p), scrobble);
   const n = activeInput(p);
   if (!playing(p)) { queue = []; vuInput = -1; return; }
   const e = ((p.inputs && p.inputs.entries) || []).find((x) => x.index === n);

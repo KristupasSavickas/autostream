@@ -258,6 +258,16 @@ def _build_rows() -> dict:
             **_PLAY,
         ),
         _row(
+            "track.love",
+            {
+                "input": v.choice(*INPUT_INDICES, error=_BAD_INPUT),
+                "loved": v.boolean(error=_BAD_BODY),
+            },
+            {"input", "loved"},
+            {Origin.USER},
+            **_PLAY,
+        ),
+        _row(
             "settings.apply",
             {"changes": v.pairs(error=_BAD_BODY)},
             {"changes"},

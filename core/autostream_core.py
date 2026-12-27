@@ -176,6 +176,7 @@ _HANDLER_MODULES = (
     "autostream_output_intents",
     "autostream_output_policy",
     "autostream_playback_tracking",
+    "autostream_scrobble",
 )
 
 

@@ -164,7 +164,7 @@ class TestRows:
             "backend.setting.set", "log.level.set",
             "receiver.pause", "receiver.play", "receiver.wake", "outputs.pause_off",
             "input.counters.reset", "input.playback_config.set",
-            "dials.authorize", "dials.revoke",
+            "dials.authorize", "dials.revoke", "track.love",
         }
 
     def test_every_row_has_a_handler_once_the_coordinator_is_imported(self):
@@ -275,7 +275,7 @@ class TestRows:
 
 EXPOSED_PLAYBACK = {
     "outputs.set", "output.pin.submit", "outputs.want_default", "outputs.save_default", "outputs.resume",
-    "volume.step", "volume.set", "mute.set", "output.eq.set", "output.eq.reset", "repeat.arm", "repeat.transport", "repeat.seek",
+    "volume.step", "volume.set", "mute.set", "output.eq.set", "output.eq.reset", "track.love", "repeat.arm", "repeat.transport", "repeat.seek",
 }
 
 
