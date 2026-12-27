@@ -129,7 +129,7 @@ export function startFailure(view, seen) {
   return { show: quiet ? null : f, seen: { boot: view.boot, seq: f.seq, first: false } };
 }
 
-const clock = (s) => {
+export const clock = (s) => {
   const t = Math.max(0, Math.round(Number(s) || 0));
   return Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60);
 };

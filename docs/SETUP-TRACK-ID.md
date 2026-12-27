@@ -24,6 +24,8 @@ This means:
 - Track identification requires the appliance to have internet access. If it can't reach
   Shazam, identification will fail or be unavailable.
 - Using it is subject to Shazam's own third-party terms of service.
+- The Apple Music number of an identified track is sent to Apple's public catalogue to look up the
+  track's length.
 
 When identification is off, the three sliders below are shown greyed out and disabled: nothing
 is analysed or sent anywhere.
@@ -40,6 +42,10 @@ While no track change is detected, autostream periodically re-identifies the cur
 anyway, on this interval (1-15 minutes, shown rounded to the nearest minute). This is aimed at
 continuous or noisy records where a track boundary might never trigger a silence gap on its
 own. Lower values catch changes faster but mean autostream checks online more often.
+
+When the track's length is known, autostream also checks just after the track should have ended,
+and the receiver shows the track's length and position. Otherwise the receiver shows the time
+since playback started.
 
 ## Track-change detection
 

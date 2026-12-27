@@ -17,7 +17,7 @@ import select
 import stat
 import threading
 import time
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Optional
 
@@ -63,6 +63,22 @@ PROGRESS_JUMP_SECONDS = 2.0
 class Progress:
     position_s: float
     length_s: float
+
+
+@dataclass(frozen=True)
+class TrackClock:
+    """When an identified track began (time.monotonic()), how long it is, and
+    how fast it plays (1.008: 0.8% faster than recorded)."""
+    started_at: float
+    length_s: float
+    speed: float = 1.0
+
+    @property
+    def ends_at(self) -> float:
+        return self.started_at + self.length_s / self.speed
+
+    def progress(self, now: float) -> Progress:
+        return Progress(max(0.0, (now - self.started_at) * self.speed), self.length_s)
 
 
 def _positive(value) -> Optional[float]:
@@ -233,6 +249,9 @@ class NowPlayingMetadata:
     # see OwntoneMetadataPipePublisher._resolve_start_artwork()/
     # _resolve_refresh_artwork().
     artwork: Optional[ArtworkImage] = None
+    # Known only for an identified track. Not compared: every match measures
+    # it anew, and that alone is no reason to publish the track again.
+    clock: Optional[TrackClock] = field(default=None, compare=False)
 
 
 class PersistentNowPlayingCache:
@@ -398,9 +417,13 @@ class OwntoneMetadataPipePublisher:
         self._progress_sent = None
         self._publish("start", meta)
 
-    def update_progress(self, source: str, repeat_block: Optional[dict], sample_rate) -> None:
-        """Keep the receiver's clock on the session's position (see
-        session_progress()). Called by the coordinator every poll cycle while
+    def update_progress(
+        self, source: str, repeat_block: Optional[dict], sample_rate, clock: Optional[TrackClock] = None,
+    ) -> None:
+        """Keep the receiver's clock on the identified track's position when a
+        live input has a *clock*, otherwise on the session's (see
+        session_progress()). Past the track's end the position runs beyond the
+        length, and the receiver's clock stops there until the next match. Called by the coordinator every poll cycle while
         a session plays. A progress item goes out for the session's first
         call, when the length changes, and when the position has jumped;
         between those the player counts on by itself.
@@ -410,7 +433,10 @@ class OwntoneMetadataPipePublisher:
         if not self._enabled or rate is None:
             return
         now = time.monotonic()
-        progress = session_progress(source, repeat_block, now - self._session_started_at)
+        if clock is not None and source.startswith("input"):
+            progress = clock.progress(now)
+        else:
+            progress = session_progress(source, repeat_block, now - self._session_started_at)
         sent = self._progress_sent
         if sent is not None:
             position, length, at = sent

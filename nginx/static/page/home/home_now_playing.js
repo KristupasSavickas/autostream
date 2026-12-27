@@ -1,6 +1,7 @@
 // The Now Playing card and its level meter. What to show is worked out in
 // state_view.js; this only draws it.
 import { nowPlaying, activeInput, playing } from '../../shared/state_view.js';
+import { buildProgress, drawProgress } from './home_progress.js';
 
 const THRESHOLDS = [-60, -48, -36, -24, -12, -6, -3];
 const COLORS = ['#2196F3', '#2196F3', '#2196F3', '#2196F3', '#f0ad4e', '#fd7e14', '#dc3545'];
@@ -51,7 +52,14 @@ function drawIcon(icon, np, icons) {
   img.src = np.artUrl;
 }
 
+// Heard later than captured, by the player's start buffer, like the meter.
+function progress(p) {
+  const t = ((p.track && p.track.entries) || {})[activeInput(p)] || {};
+  return playing(p) && t.began_at ? { position: 0, at: t.began_at + (delayBins * BIN_MS) / 1000, length: t.length_seconds } : null;
+}
+
 export function initNowPlaying(prefs) {
+  $('np-signal').after(buildProgress());
   delayBins = Math.max(1, Math.round((prefs.vu_delay_ms || 2250) / BIN_MS));
   if (prefs.show_input_detail) setInterval(() => { const b = queue.shift(); paintBars(b ? b.l : -90, b ? b.r : -90); }, BIN_MS);
 }
@@ -65,6 +73,7 @@ export function drawNowPlaying(p, prefs, icons) {
   $('np-name').textContent = np.title;
   $('np-signal').textContent = np.subtitle;
   drawIcon($('np-icon'), np, icons);
+  drawProgress(card.querySelector('.track-progress'), progress(p));
   const n = activeInput(p);
   if (!playing(p)) { queue = []; vuInput = -1; return; }
   const e = ((p.inputs && p.inputs.entries) || []).find((x) => x.index === n);

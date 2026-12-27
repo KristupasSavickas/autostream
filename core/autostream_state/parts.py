@@ -445,7 +445,7 @@ def _repeat_part_digest(p: RepeatPart) -> tuple:
 def _track_part_digest(p: TrackPart) -> tuple:
     return (
         p.service_enabled,
-        tuple((i, track_digest(s)) for i, s in sorted(p.entries.items())),
+        tuple((i, track_digest(s), s.began_at, s.length_seconds) for i, s in sorted(p.entries.items())),
     )
 
 

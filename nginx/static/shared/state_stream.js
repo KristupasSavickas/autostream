@@ -23,6 +23,7 @@ export class StateStream {
   constructor({ base, initial, onChange, onAccess, onUp, onDown, onRefused, graceMs = 5000, retryMs = 30000 }) {
     Object.assign(this, { base, onChange, onAccess, onUp, onDown, onRefused, graceMs, retryMs });
     this._view = { boot: '', version: 0, time: 0, parts: {}, partVersions: {} };
+    this._timedAt = Date.now();
     if (initial) this._adopt(initial);
     this._es = null; this._up = false; this._gone = false; this._seq = 0;
     this._grace = null; this._retry = null; this._fb = null;
@@ -38,6 +39,11 @@ export class StateStream {
   get view() { return this._view; }
 
   isUp() { return this._up; }
+
+  // The appliance's clock, in seconds, counted on from the last message.
+  now() { return this._view.time + (Date.now() - this._timedAt) / 1000; }
+
+  _setTime(time) { this._view.time = time; this._timedAt = Date.now(); }
 
   restart() { this._stop(); this._open(); }
 
@@ -59,7 +65,7 @@ export class StateStream {
         const b = await this._fetchState('?parts=' + names.join(','));
         if (this._view.boot && b.boot !== this._view.boot) return;
         Object.assign(this._view.parts, b.parts);
-        if (b.time) this._view.time = b.time;
+        if (b.time) this._setTime(b.time);
         call(this.onChange, this._view, names, false);
       } catch (e) { /* the next tick tries again */ }
     };
@@ -69,7 +75,8 @@ export class StateStream {
   }
 
   _adopt(b) {
-    this._view = { boot: b.boot, version: b.version, time: b.time || 0, parts: b.parts || {}, partVersions: b.part_versions || {} };
+    this._view = { boot: b.boot, version: b.version, time: 0, parts: b.parts || {}, partVersions: b.part_versions || {} };
+    this._setTime(b.time || 0);
   }
 
   async _fetchState(query = '') {
@@ -150,7 +157,7 @@ export class StateStream {
       Object.assign(this._view.parts, d.data);
       for (const n of names) this._view.partVersions[n] = d.version;
       this._view.boot = d.boot; this._view.version = d.version;
-      if (d.time) this._view.time = d.time;
+      if (d.time) this._setTime(d.time);
       call(this.onChange, this._view, names, false);
     });
     src.addEventListener('access', (ev) => {
