@@ -71,6 +71,15 @@ inline constexpr std::int32_t widen_s16_to_s32(std::int16_t sample)
         static_cast<std::uint32_t>(static_cast<std::int32_t>(sample)) << 16);
 }
 
+// Copies each mono sample to both channels, in place: buf holds n_frames
+// samples and has room for twice that. Runs backwards so that no sample is
+// overwritten before it is read.
+inline void expand_mono_to_stereo(std::int32_t* buf, int n_frames)
+{
+    for (int i = n_frames - 1; i >= 0; --i)
+        buf[2 * i] = buf[2 * i + 1] = buf[i];
+}
+
 
 // =============================================================================
 // Output format descriptor

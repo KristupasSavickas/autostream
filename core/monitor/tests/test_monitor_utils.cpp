@@ -16,6 +16,7 @@
 #include "autostream_monitor_utils.h"
 #include "test_log_capture.h"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cassert>
@@ -27,6 +28,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <iterator>
 #include <new>
 #include <sstream>
 #include <string>
@@ -266,6 +268,16 @@ static void test_widen_s16_to_s32_left_justifies()
     CHECK(widen_s16_to_s32(32767) == widened(32767), "int16 max widens by <<16");
     CHECK(widen_s16_to_s32(-32768) == widened(-32768),
           "int16 min widens by <<16");
+}
+
+static void test_expand_mono_to_stereo_copies_each_sample_to_both_sides()
+{
+    std::int32_t buf[] = {1, -2, 3, 99, 99, 99, 7};
+    expand_mono_to_stereo(buf, 3);
+
+    const std::int32_t expected[] = {1, 1, -2, -2, 3, 3, 7};
+    CHECK(std::equal(std::begin(buf), std::end(buf), expected),
+          "each sample lands on both sides and nothing past them changes");
 }
 
 // ---------------------------------------------------------------------------
@@ -1324,6 +1336,9 @@ int main()
 
     // widen_s16_to_s32
     test_widen_s16_to_s32_left_justifies();
+
+    // expand_mono_to_stereo
+    test_expand_mono_to_stereo_copies_each_sample_to_both_sides();
 
     // compute_should_capture_with_hold
     test_hold_disabled_matches_pre_hold_behaviour();

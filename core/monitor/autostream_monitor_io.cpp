@@ -116,7 +116,7 @@ AlsaCapture::~AlsaCapture()
     close();
 }
 
-bool AlsaCapture::open(const std::string& hw_device, int channels)
+bool AlsaCapture::open(const std::string& hw_device)
 {
     if (_pcm)
     {
@@ -185,15 +185,14 @@ bool AlsaCapture::open(const std::string& hw_device, int channels)
         _captured_s32 = true;
     }
 
-    err = snd_pcm_hw_params_set_channels(_pcm, hw_params,
-                                          static_cast<unsigned int>(channels));
+    _mono = snd_pcm_hw_params_test_channels(_pcm, hw_params, 2) < 0;
+    err = snd_pcm_hw_params_set_channels(_pcm, hw_params, _mono ? 1 : 2);
     if (err < 0)
     {
-        LOG_WARN("[alsa] Cannot set %d channels for '%s': %s",
-                 channels, hw_device.c_str(), snd_strerror(err));
+        LOG_WARN("[alsa] Cannot capture stereo or mono from '%s': %s",
+                 hw_device.c_str(), snd_strerror(err));
         goto fail;
     }
-    _channels = channels;
 
     {
         // Log the device's own rate range before constraining it.  An adapter
@@ -300,7 +299,7 @@ bool AlsaCapture::open(const std::string& hw_device, int channels)
         snd_pcm_uframes_t buffer_frames = 0;
         snd_pcm_hw_params_get_buffer_size(hw_params, &buffer_frames);
         LOG_INFO("[alsa] Opened '%s': selected=%d Hz, negotiated=%d Hz, %d ch, %s, period=%d buffer=%lu frames",
-                 hw_device.c_str(), selected_rate_hz, _actual_rate, channels,
+                 hw_device.c_str(), selected_rate_hz, _actual_rate, _mono ? 1 : 2,
                  _captured_s32 ? "S32_LE" : "S16_LE (fallback)", _period_frames,
                  static_cast<unsigned long>(buffer_frames));
     }
@@ -392,7 +391,7 @@ AlsaCapture::ReadResult AlsaCapture::read(int32_t* buf, int n_frames, int* frame
         // so this is not a steady-state allocation on the capture thread --
         // the same tolerance InputChannel::capture_thread_func() already
         // relies on for its own period buffer.
-        size_t needed = static_cast<size_t>(n_frames) * static_cast<size_t>(_channels);
+        size_t needed = static_cast<size_t>(n_frames) * (_mono ? 1 : 2);
         if (_s16_scratch.size() < needed)
             _s16_scratch.resize(needed);
 
@@ -400,7 +399,7 @@ AlsaCapture::ReadResult AlsaCapture::read(int32_t* buf, int n_frames, int* frame
 
         if (frames_read > 0)
         {
-            size_t n = static_cast<size_t>(frames_read) * static_cast<size_t>(_channels);
+            size_t n = static_cast<size_t>(frames_read) * (_mono ? 1 : 2);
             for (size_t i = 0; i < n; ++i)
                 buf[i] = widen_s16_to_s32(_s16_scratch[i]);
         }
@@ -408,6 +407,8 @@ AlsaCapture::ReadResult AlsaCapture::read(int32_t* buf, int n_frames, int* frame
 
     if (frames_read > 0)
     {
+        if (_mono)
+            expand_mono_to_stereo(buf, static_cast<int>(frames_read));
         *frames_out = static_cast<int>(frames_read);
         return ReadResult::Frames;
     }
@@ -835,7 +836,7 @@ bool InputChannel::start(std::string* error_out)
     }
 
     // Open the ALSA device.
-    if (!_alsa.open(cfg.alsa_device, /*channels=*/2))
+    if (!_alsa.open(cfg.alsa_device))
     {
         LOG_WARN("[input%d] Failed to open ALSA device '%s'",
                  _index, cfg.alsa_device.c_str());

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased changes in this fork
+
+Not part of an official release.
+
+- added: a mono input, such as a headset adapter's microphone, plays on both sides.
+
 ## Version 0.8.0 - 2026-12-13
 
 The first stable release of 0.8, made of the three 0.8.0 betas below plus one
