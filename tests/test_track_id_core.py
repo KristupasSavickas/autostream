@@ -187,13 +187,13 @@ class TestInitialState:
         mon._apply_track_id_service(None)
         assert mon._ti_snapshot.state == STATE_DISABLED
 
-    def test_apply_service_defers_first_attempt_by_lead_in_plus_snapshot(self):
-        """First attempt = analysis_lead_in_seconds + snapshot_seconds when capturing."""
+    def test_apply_service_defers_first_attempt_by_lead_in_plus_shortest_sample(self):
+        """First attempt = analysis_lead_in_seconds + the shortest sample when capturing."""
         mon = _active_monitor()
         svc = _make_service(analysis_lead_in=5, snapshot=15)
         before = time.time()
         mon._apply_track_id_service(svc)
-        assert mon._ti_next_attempt >= before + 19  # 5+15 minus small epsilon
+        assert mon._ti_next_attempt >= before + 9  # 5+5 minus small epsilon
 
     def test_apply_service_not_capturing_leaves_next_attempt_zero(self):
         """When not capturing, _apply_track_id_service defers until capture starts."""
@@ -207,14 +207,14 @@ class TestInitialState:
         mon._apply_track_id_service(None)
         assert mon._ti_next_attempt == 0.0
 
-    def test_capture_start_defers_first_attempt_by_lead_in_plus_snapshot(self):
-        """On capture start, first attempt = analysis_lead_in + snapshot into the future."""
+    def test_capture_start_defers_first_attempt_by_lead_in_plus_shortest_sample(self):
+        """On capture start, first attempt = analysis_lead_in + the shortest sample into the future."""
         svc = _make_service(analysis_lead_in=5, snapshot=15)
         mon = _active_monitor()
         runtime._track_id_service = svc
         before = time.time()
         mon._on_capture_started()
-        assert mon._ti_next_attempt >= before + 19
+        assert mon._ti_next_attempt >= before + 9
 
     def test_capture_start_without_service_does_not_set_future_next_attempt(self):
         runtime._track_id_service = None
@@ -661,6 +661,14 @@ class TestWorkerNotFound:
         _run_worker_sync(mon)
         assert mon._ti_next_attempt >= before + 29
         assert mon._ti_next_attempt_reason == "no_match"
+
+    def test_no_match_in_a_short_sample_keeps_analysing_and_soon_tries_a_longer_one(self):
+        svc = _make_service(matched=False, retry=30)
+        mon = _active_monitor()
+        runtime._track_id_service = svc
+        _run_worker_sync(mon, pcm=b"\x00" * _DEFAULT_RATE * 2 * 8)
+        assert mon._ti_snapshot.state == STATE_ANALYSING
+        assert mon._ti_next_attempt == pytest.approx(time.time() + 3, abs=1)
 
     def test_not_found_does_not_publish_nowplaying(self):
         svc = _make_service(matched=False)
@@ -1389,7 +1397,7 @@ class TestCaptureStartedReplayOriginGuard:
 
         mon._on_capture_started()
 
-        assert mon._ti_next_attempt >= before + 19
+        assert mon._ti_next_attempt >= before + 9
         assert mon._ti_snapshot.state == STATE_WAITING
 
 
@@ -1411,29 +1419,26 @@ class TestGetSnapshot:
 
 
 # ---------------------------------------------------------------------------
-# get_id_snapshot clamp: snapshot_seconds is used not lead-in
+# get_id_snapshot asks for what has been heard, within the shortest and longest sample
 # ---------------------------------------------------------------------------
 
 class TestMonitorSnapshotClamp:
 
-    def _run_trigger(self, analysis_lead_in: int = 5, snapshot: int = 15) -> int:
-        pcm = b"\x00" * int(_DEFAULT_RATE * 2 * snapshot)
-        client = MagicMock(spec=MonitorClient)
-        client.get_id_snapshot.return_value = (pcm, _DEFAULT_RATE)
-        svc = _make_service(analysis_lead_in=analysis_lead_in, snapshot=snapshot)
+    def _seconds_asked_for(self, heard: float) -> int:
+        client = _make_client()
+        svc = _make_service(snapshot=15)
         mon = _active_monitor()
         runtime._track_id_service = svc
         mon._apply_track_id_service(svc)
+        now = time.time()
         mon._ti_next_attempt = 1.0  # past deadline → trigger immediately
-        mon.maybe_trigger_track_identification(client, time.time())
-        args, kwargs = client.get_id_snapshot.call_args
-        return kwargs.get("max_seconds", args[1] if len(args) > 1 else None)
+        mon._ti_heard_from = now - heard
+        mon.maybe_trigger_track_identification(client, now)
+        return client.get_id_snapshot.call_args.kwargs["max_seconds"]
 
-    def test_snapshot_seconds_used_not_lead_in_seconds(self):
-        assert self._run_trigger(analysis_lead_in=45, snapshot=15) == 15
-
-    def test_snapshot_seconds_passed_for_large_lead_in(self):
-        assert self._run_trigger(analysis_lead_in=30, snapshot=15) == 15
+    @pytest.mark.parametrize("heard, seconds", [(-3, 5), (5.4, 5), (8.6, 8), (90, 15)])
+    def test_asks_for_what_has_been_heard(self, heard, seconds):
+        assert self._seconds_asked_for(heard) == seconds
 
     def test_snapshot_pcm_exceeds_min_duration_guard(self):
         from track_id.service import MIN_PCM_DURATION_SECONDS
@@ -1562,13 +1567,13 @@ def _make_capturing_monitor_with_service(svc=None, **overrides) -> AudioMonitor:
 
 class TestTrackChangeScheduling:
 
-    def test_seq_advance_schedules_lead_in_plus_snapshot(self):
-        """A track-change event schedules analysis_lead_in + snapshot from now."""
+    def test_seq_advance_schedules_lead_in_plus_shortest_sample(self):
+        """A track-change event schedules analysis_lead_in + the shortest sample from now."""
         svc = _make_service(analysis_lead_in=5, snapshot=15)
         mon = _make_capturing_monitor_with_service(svc)
         before = time.time()
         mon._on_possible_track_change(1)
-        assert mon._ti_next_attempt >= before + 19
+        assert mon._ti_next_attempt >= before + 9
         assert mon._ti_next_attempt_reason == "track_change"
 
     def test_seq_advance_sets_waiting_snapshot(self):
@@ -1607,15 +1612,15 @@ class TestTrackChangeScheduling:
         assert mon._ti_next_attempt == before_attempt
 
     def test_seq_advance_does_not_apply_jitter(self):
-        """Track-change delay must equal analysis_lead_in + snapshot exactly (no jitter)."""
+        """Track-change delay must equal analysis_lead_in + the shortest sample exactly (no jitter)."""
         svc = _make_service(analysis_lead_in=10, snapshot=15)
         mon = _make_capturing_monitor_with_service(svc)
         before = time.time()
         mon._on_possible_track_change(1)
-        # Delay is 10+15=25, floor is now+1 from _schedule_track_id_attempt.
+        # Delay is 10+5=15, floor is now+1 from _schedule_track_id_attempt.
         # Allow tight epsilon (only scheduling floor can push it slightly higher).
-        assert mon._ti_next_attempt <= before + 26
-        assert mon._ti_next_attempt >= before + 24
+        assert mon._ti_next_attempt <= before + 16
+        assert mon._ti_next_attempt >= before + 14
 
     def test_multiple_seq_increments_schedule_one_attempt(self):
         """Multiple advances in one poll produce a single rescheduling."""
@@ -1788,7 +1793,7 @@ class TestTrackChangeScheduling:
         transition = mon._ingest_status(status)
         assert transition == ""  # not a start/stop
         assert mon._track_change_seq_baseline == 2
-        assert mon._ti_next_attempt >= before + 19
+        assert mon._ti_next_attempt >= before + 9
         assert mon._ti_next_attempt_reason == "track_change"
 
     def test_ingest_status_no_event_when_seq_unchanged(self):
@@ -2008,7 +2013,7 @@ class TestTrackIdentificationDuringReplay:
         assert transition == ""  # no capturing transition
         assert mon._track_change_seq_baseline == 2
         assert mon._ti_next_attempt_reason == "track_change"
-        assert mon._ti_next_attempt >= before + 19
+        assert mon._ti_next_attempt >= before + 9
 
     def test_ingest_status_replay_transition_cycle_does_not_baseline_or_fire(self):
         """On the very cycle replay-sourcing BEGINS (was_actively_sourcing
@@ -2052,7 +2057,7 @@ class TestTrackIdentificationDuringReplay:
 
         assert mon._track_change_seq_baseline == 9
         assert mon._ti_next_attempt_reason == "initial"
-        assert mon._ti_next_attempt >= before + 19  # lead-in(5)+snapshot(15)
+        assert mon._ti_next_attempt >= before + 9  # lead-in(5)+shortest sample(5)
 
     def test_arm_track_identification_for_session_resets_generation_and_inflight(self):
         svc = _make_service()
@@ -2193,7 +2198,7 @@ class TestReplaySeekRearm:
         mon, _ = self._armed_origin(lead_in=10, snapshot=15)
         before = time.time()
         mon.on_replay_seek_accepted(in_session=True)
-        assert mon._ti_next_attempt >= before + 25
+        assert mon._ti_next_attempt >= before + 15
         assert mon._ti_next_attempt_reason == "seek"
         assert mon._ti_snapshot.next_attempt_reason == "seek"
 
@@ -2213,7 +2218,7 @@ class TestReplaySeekRearm:
         mon._ti_next_attempt_reason = "retry"
         before = time.time()
         mon.on_replay_seek_accepted(in_session=True)
-        assert mon._ti_next_attempt >= before + 25
+        assert mon._ti_next_attempt >= before + 15
         assert mon._ti_next_attempt_reason == "seek"
 
     def test_seek_with_service_disabled_publishes_disabled_snapshot(self):
@@ -2264,7 +2269,7 @@ class TestReplaySeekRearm:
                 "session_started", None, mon, "", new_source="replay",
             )
         assert mon._ti_snapshot.state == STATE_WAITING
-        assert mon._ti_next_attempt >= before + 25
+        assert mon._ti_next_attempt >= before + 15
         assert mon._ti_inflight is False
 
     def test_arm_for_session_takes_the_ti_state_lock(self):
@@ -2529,7 +2534,7 @@ class TestReplayEndTeardown:
         # Only the session arm ran: one generation bump, fresh initial attempt.
         assert origin._ti_generation == gen + 1
         assert origin._ti_next_attempt_reason == "initial"
-        assert origin._ti_next_attempt > time.time() + 20
+        assert origin._ti_next_attempt > time.time() + 10
 
     def test_dispatch_alone_does_not_tear_down_the_origin(self):
         from autostream_session import dispatch_session_event as _dispatch_session_event
@@ -2613,7 +2618,7 @@ class TestApplyServiceReplayOriginScheduling:
         before = time.time()
         mon._apply_track_id_service(svc)
 
-        assert mon._ti_next_attempt >= before + 19  # lead-in(5)+snapshot(15)
+        assert mon._ti_next_attempt >= before + 9  # lead-in(5)+shortest sample(5)
         assert mon._ti_next_attempt_reason == "initial"
         assert mon._ti_snapshot.state == STATE_WAITING
 
@@ -2642,7 +2647,7 @@ class TestApplyServiceReplayOriginScheduling:
         before = time.time()
         mon._apply_track_id_service(svc)
 
-        assert mon._ti_next_attempt >= before + 19
+        assert mon._ti_next_attempt >= before + 9
 
 
 # ---------------------------------------------------------------------------
@@ -2673,7 +2678,7 @@ class TestSelfHealSchedule:
         mon.maybe_trigger_track_identification(client, before, replay_origin=True)
 
         assert mon._ti_next_attempt != 0.0
-        assert mon._ti_next_attempt >= before + 19  # lead-in(5)+snapshot(15)
+        assert mon._ti_next_attempt >= before + 9  # lead-in(5)+shortest sample(5)
         assert mon._ti_next_attempt_reason == "initial"
         # Self-heal only schedules this cycle; it does not itself dispatch.
         client.get_id_snapshot.assert_not_called()

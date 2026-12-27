@@ -20,8 +20,8 @@ Bluetooth icon, with its input type as the label. You choose the type in
 
 If [track identification](SETUP-TRACK-ID.md) is turned on, the card instead shows the identified
 track's title, artist and artwork once a match is found. Track identification is a global
-setting, not per input. While identification is in progress the card shows the current stage:
-"Waiting for audio" before analysis starts, then "Analysing" while a sample is being checked.
+setting, not per input. From the first sound until there is a match, the card shows "Identifying
+Track". The first try is about 5 seconds in.
 The periodic re-check of a track that is already identified runs in the background: the card keeps
 showing the track while it runs, and keeps it if the re-check finds nothing or fails; only a detected
 track change, a new session or a replay seek clears it. When the match carries the track's length, a bar

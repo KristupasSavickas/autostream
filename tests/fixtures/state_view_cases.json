@@ -934,7 +934,7 @@
    }
   },
   {
-   "name": "nowPlaying: identifying uses the status text",
+   "name": "nowPlaying: a sample being checked is identifying",
    "fn": "nowPlaying",
    "parts": {
     "session": {
@@ -979,13 +979,13 @@
     "header": "Now Playing",
     "iconKind": "line",
     "artUrl": "",
-    "title": "Line – Analysing",
+    "title": "Line – Identifying Track…",
     "subtitle": "",
     "muted": false
    }
   },
   {
-   "name": "nowPlaying: waiting for audio",
+   "name": "nowPlaying: a new record is being identified from the start",
    "fn": "nowPlaying",
    "parts": {
     "session": {
@@ -1028,6 +1028,57 @@
    },
    "expect": {
     "header": "Now Playing",
+    "iconKind": "line",
+    "artUrl": "",
+    "title": "Line – Identifying Track…",
+    "subtitle": "",
+    "muted": false
+   }
+  },
+  {
+   "name": "nowPlaying: waiting for audio",
+   "fn": "nowPlaying",
+   "parts": {
+    "session": {
+     "active": false,
+     "source": "input1"
+    },
+    "inputs": {
+     "entries": [
+      {
+       "index": 1,
+       "device": "hw:1",
+       "input_type": "line",
+       "capturing": true,
+       "replay_origin": false,
+       "rate_note": "",
+       "sample_rate_text": "",
+       "rate_mismatch_hz": 0,
+       "level": {
+        "index": 1,
+        "label": "Input 1",
+        "dbfs": -50.0,
+        "is_above_threshold": true,
+        "rate_lock": "locked",
+        "detected_khz": "44.1 kHz",
+        "rate_mismatch_khz": ""
+       }
+      }
+     ]
+    },
+    "track": {
+     "entries": {
+      "1": {
+       "enabled": true,
+       "state": "waiting_for_audio",
+       "status_text": "Waiting for audio"
+      }
+     },
+     "service_enabled": true
+    }
+   },
+   "expect": {
+    "header": "Ready",
     "iconKind": "line",
     "artUrl": "",
     "title": "Line – Waiting for audio",
@@ -1473,7 +1524,7 @@
     "header": "Now Playing",
     "iconKind": "cd",
     "artUrl": "",
-    "title": "CD – Waiting for audio",
+    "title": "CD – Identifying Track…",
     "subtitle": "",
     "muted": false
    }
@@ -1579,7 +1630,7 @@
     "header": "Now Playing",
     "iconKind": "turntable",
     "artUrl": "",
-    "title": "Vinyl – Waiting for audio",
+    "title": "Vinyl – Identifying Track…",
     "subtitle": "",
     "muted": false
    }
@@ -1685,7 +1736,7 @@
     "header": "Now Playing",
     "iconKind": "bluetooth",
     "artUrl": "",
-    "title": "Bluetooth – Waiting for audio",
+    "title": "Bluetooth – Identifying Track…",
     "subtitle": "",
     "muted": false
    }
@@ -1777,7 +1828,7 @@
     "header": "Now Playing",
     "iconKind": "line",
     "artUrl": "",
-    "title": "Line In – Waiting for audio",
+    "title": "Line In – Identifying Track…",
     "subtitle": "",
     "muted": false
    }

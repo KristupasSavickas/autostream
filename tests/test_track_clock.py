@@ -53,7 +53,9 @@ def test_no_clock_without_a_believable_length_and_position(values):
 
 
 def test_a_match_sets_the_clock_and_looks_again_after_the_end(monitor):
-    assert _identify(monitor, _result()) == pytest.approx(200 - 60, abs=1.0)
+    in_seconds = _identify(monitor, _result())
+    assert in_seconds == pytest.approx(200 - 60 - SAMPLE_SECONDS + 5, abs=1.0)
+    assert monitor._ti_heard_from == pytest.approx(time.time() + in_seconds - 5, abs=1.0)
     progress = monitor._current_nowplaying.clock.progress(time.monotonic())
     assert progress == Progress(pytest.approx(60 + SAMPLE_SECONDS, abs=1.0), 200.0)
 
